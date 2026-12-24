@@ -1,6 +1,5 @@
-# main 브랜치에 올리면 규칙 검사·화면 검사·빌드를 통과한 경우에만 빌드 결과를 gh-pages 브랜치에 올린다.
-# GitHub Pages는 「Deploy from a branch」 → gh-pages 브랜치 / (root)를 보고 화면을 배포한다.
-name: Build and publish to gh-pages
+# main 브랜치에 올리면 규칙 검사·화면 검사 후 dist/index.html을 GitHub Pages로 배포한다.
+name: Deploy to GitHub Pages
 
 on:
   push:
@@ -8,14 +7,16 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,16 +30,16 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run build
-      # 빌드 결과(dist)만 gh-pages 브랜치에 올린다. 배포 기록은 main의 커밋 번호로 남긴다.
-      - name: Publish dist to gh-pages
-        env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          cd dist
-          touch .nojekyll
-          git init -q -b gh-pages
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "deploy: ${GITHUB_SHA::7} 빌드 결과"
-          git push --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
