@@ -4,8 +4,9 @@ import { browserCtx, createStore } from './data/store.js'
 import { todayISO } from './domain/dates.js'
 import { clear, h } from './ui/dom.js'
 import { createSyncClient } from './sync/client.js'
-import { createSyncEngine } from './sync/engine.js'
+import { SYNC_KEY, SYNC_STATUS_KEY, createSyncEngine } from './sync/engine.js'
 import { toast } from './ui/feedback.js'
+import { renderSyncBar } from './ui/syncBar.js'
 import { renderAttendance } from './ui/views/attendanceView.js'
 import { renderCourses } from './ui/views/coursesView.js'
 import { renderDashboard } from './ui/views/dashboardView.js'
@@ -50,6 +51,7 @@ const store = createStore({ storage: createStorage(getBrowserStorageBackend()), 
 const sync = createSyncEngine({ store, kv: getBrowserStorageBackend(), createClient: (config) => createSyncClient(config), timers: window })
 const app = document.getElementById('app')
 const nav = document.getElementById('nav')
+const syncbar = document.getElementById('syncbar')
 
 const navigate = (hash) => {
   window.location.hash = hash
@@ -78,14 +80,21 @@ const render = () => {
   clear(app).append(view)
 }
 
+// 화면 위 연결 상태 줄 (Step 2-2). 입력해서 보낼 건수가 바뀔 때, 상태가 바뀔 때, 「N분 전」을 고치려고 30초마다 다시 그린다.
+const renderBar = () => renderSyncBar(syncbar, sync)
 store.subscribe(render)
-// 시트 연결 상태가 바뀌면 설정 화면만 다시 그린다 (다른 화면의 입력 중인 내용을 지우지 않도록)
+store.subscribe(renderBar)
+// 시트 연결 상태가 바뀌면 상태 줄과 설정 화면만 다시 그린다 (다른 화면의 입력 중인 내용을 지우지 않도록)
 sync.subscribe(() => {
+  renderBar()
   if (parseHash().path === '/settings') render()
 })
+window.setInterval(renderBar, 30_000)
 
 // 다른 탭에서 저장하면 이 탭 화면도 바로 최신 내용으로 바꾼다 (2-0 리뷰 H2)
 window.addEventListener('storage', (event) => {
+  // 다른 탭이 시트와 맞춘 결과도 이 탭 상태 줄에 보여 준다 (Step 2-2)
+  if (event.key === SYNC_KEY || event.key === SYNC_STATUS_KEY) return sync.refresh()
   if (event.key !== STORAGE_KEY && event.key !== null) return
   if (store.sync()) toast('다른 탭에서 바뀐 내용을 불러왔습니다.')
 })
@@ -94,4 +103,5 @@ window.addEventListener('hashchange', () => {
   window.scrollTo(0, 0)
 })
 render()
+renderBar()
 sync.start()

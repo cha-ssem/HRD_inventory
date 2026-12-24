@@ -128,3 +128,24 @@ td > .inline-form { margin: 0; align-items: center; }
 .status-ok { color: var(--ok); }
 .status-warn { color: var(--warn); }
 .choice { padding: 12px; margin-bottom: 12px; border: 1px solid var(--warn); border-radius: 8px; background: var(--warn-soft); }
+
+/* 화면 위 시트 연결 상태 (Step 2-2) */
+.syncbar {
+  margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+  padding: 4px 6px 4px 12px; border-radius: 999px; font-size: 0.86rem;
+  background: rgba(255, 255, 255, 0.1); color: #e8edf8;
+}
+.syncbar:empty { display: none; }
+.syncbar-dot { width: 8px; height: 8px; border-radius: 50%; background: #9aa6bf; flex: none; }
+.syncbar-ok .syncbar-dot { background: #4cc38a; }
+.syncbar-busy .syncbar-dot { background: #7fa6ff; }
+.syncbar-warn { background: var(--warn-soft); color: var(--warn); }
+.syncbar-warn .syncbar-dot { background: var(--warn); }
+.syncbar-error { background: #fde8e6; color: var(--danger); font-weight: 600; }
+.syncbar-error .syncbar-dot { background: var(--danger); }
+.syncbar-detail { font-weight: 400; opacity: 0.85; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.syncbar-action {
+  border: 0; border-radius: 999px; padding: 3px 10px; font: inherit; font-weight: 600; cursor: pointer;
+  background: rgba(255, 255, 255, 0.92); color: #1f2b46; text-decoration: none;
+}
+.syncbar-warn .syncbar-action, .syncbar-error .syncbar-action { background: #fff; color: inherit; border: 1px solid currentColor; }

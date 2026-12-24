@@ -1,64 +1,76 @@
-// 시트 연결 정보·진행 상태를 들고, 언제 맞출지 정한다 (입력 후 잠시 뒤, 1분마다, 인터넷이 다시 연결될 때)
+// 언제 시트와 맞출지 정하고 결과를 상태로 남긴다
+// 입력 3초 뒤 · 1분마다 · 인터넷 재연결 시 · 실패하면 30초~5분 간격으로 다시 (Step 2-1, 2-2)
 import { validateSyncConfig } from './config.js'
 import { withSyncLeader } from './leader.js'
 import { changedRecords, countRecords } from './records.js'
+import { isRetryable, retryDelayMs } from './retry.js'
+import { EMPTY_STATUS, SYNC_KEY, SYNC_STATUS_KEY, createSyncState } from './syncState.js'
 import { runSync } from './syncRun.js'
 
-export const SYNC_KEY = 'hr-web:v1:sync'
+export { SYNC_KEY, SYNC_STATUS_KEY }
 const DEBOUNCE_MS = 3000
 const INTERVAL_MS = 60_000
+const OFFLINE_MESSAGE = '인터넷이 끊겨 있습니다. 연결되면 보냅니다.'
 
-const readJson = (kv, key) => {
-  try {
-    const raw = kv?.getItem(key)
-    return raw ? JSON.parse(raw) : null
-  } catch {
-    return null
-  }
-}
+const okMessage = (result) =>
+  `시트와 맞췄습니다. 받음 ${result.received}건 · 보냄 ${result.sent}건${result.rejected.length ? ` · 거절 ${result.rejected.length}건` : ''}`
 
-const writeJson = (kv, key, value) => {
-  try {
-    kv?.setItem(key, JSON.stringify(value))
-    return true
-  } catch {
-    return false
-  }
-}
-
-const toStatus = (result) => {
-  if (result.ok) return { state: 'ok', message: `시트와 맞췄습니다. 받음 ${result.received}건 · 보냄 ${result.sent}건${result.rejected.length ? ` · 거절 ${result.rejected.length}건` : ''}` }
-  if (result.code === 'NEEDS_CHOICE') return { state: 'choice', message: result.error, choice: { total: result.total, counts: result.counts } }
-  return { state: 'error', message: result.error ?? '시트와 맞추지 못했습니다.' }
-}
-
-export const createSyncEngine = ({ store, kv, createClient, now = () => new Date().toISOString(), timers = globalThis }) => {
+export const createSyncEngine = ({
+  store, kv, createClient, now = () => new Date().toISOString(), timers = globalThis,
+  isOnline = () => globalThis.navigator?.onLine !== false,
+}) => {
   // gen: 전체 교체·연결 끊기 때 올린다. 그 전에 시작한 맞추기는 결과를 저장하지 않는다.
-  const box = { status: { state: 'idle', message: '', choice: null }, running: null, again: null, debounce: null, started: false, gen: 0 }
+  const box = { running: null, again: null, debounce: null, retry: null, started: false, gen: 0 }
   const listeners = new Set()
-  const saved = () => readJson(kv, SYNC_KEY)
-  const save = (changes) => writeJson(kv, SYNC_KEY, { ...saved(), ...changes })
+  const db = createSyncState(kv)
+  const nowMs = () => Date.parse(now())
 
   const getStatus = () => {
-    const data = saved()
+    const data = db.saved()
     const pending = data?.meta ? countRecords(changedRecords(store.getState(), data.meta.snapshot)) : null
-    return { ...box.status, connected: Boolean(data?.config), url: data?.config?.url ?? '', lastSyncAt: data?.lastSyncAt ?? null, pending }
+    const status = data?.config ? db.readStatus(nowMs()) : EMPTY_STATUS
+    return { ...status, connected: Boolean(data?.config), url: data?.config?.url ?? '', lastSyncAt: data?.lastSyncAt ?? null, pending }
   }
   const notify = () => listeners.forEach((listener) => listener(getStatus()))
-  const setStatus = (status) => {
-    box.status = { choice: null, ...status }
+  const setStatus = (changes) => {
+    db.writeStatus({ choice: null, ...changes, at: now() })
     notify()
   }
 
+  const stopRetry = () => {
+    timers.clearTimeout(box.retry)
+    box.retry = null
+  }
+
+  const settleFailure = (result) => {
+    if (result.code === 'NEEDS_CHOICE') return setStatus({ state: 'choice', message: result.error, choice: { total: result.total, counts: result.counts }, nextRetryAt: null })
+    if (!isOnline()) return setStatus({ state: 'offline', message: OFFLINE_MESSAGE, nextRetryAt: null })
+    const failures = db.readStatus(nowMs()).failures + 1
+    const retry = isRetryable(result.code)
+    const delay = retry ? retryDelayMs(failures) : 0
+    if (retry) box.retry = timers.setTimeout(() => syncNow('auto', { wait: false }), delay)
+    return setStatus({ state: 'error', message: result.error ?? '시트와 맞추지 못했습니다.', failures, nextRetryAt: retry ? new Date(nowMs() + delay).toISOString() : null })
+  }
+
+  const settle = (result, gen) => {
+    if (result.ok && gen === box.gen) db.save({ lastSyncAt: now() })
+    if (result.ok) setStatus({ state: 'ok', message: okMessage(result), failures: 0, nextRetryAt: null, rejected: result.rejected })
+    else settleFailure(result)
+  }
+
   const run = async (mode) => {
-    const data = saved()
+    const data = db.saved()
     if (!data?.config) return { ok: false, code: 'NOT_CONNECTED' }
+    stopRetry()
+    if (!isOnline()) {
+      setStatus({ state: 'offline', message: OFFLINE_MESSAGE, nextRetryAt: null })
+      return { ok: false, code: 'OFFLINE' }
+    }
     setStatus({ state: 'syncing', message: '시트와 맞추는 중입니다.' })
     const gen = box.gen
-    const saveMeta = (meta) => gen === box.gen && save({ meta })
+    const saveMeta = (meta) => gen === box.gen && db.save({ meta })
     const result = await runSync({ client: createClient(data.config), store, meta: data.meta, saveMeta, mode })
-    if (result.ok && gen === box.gen) save({ lastSyncAt: now() })
-    setStatus(toStatus(result))
+    settle(result, gen)
     return result
   }
 
@@ -73,13 +85,23 @@ export const createSyncEngine = ({ store, kv, createClient, now = () => new Date
       const next = box.again
       box.again = null
       if (next) syncNow(next, { wait: false })
-      else if (getStatus().pending > 0 && box.status.state === 'ok') schedule()
+      else if (getStatus().pending > 0 && getStatus().state === 'ok') schedule()
     })
     return box.running
   }
 
+  // 오류·끊김·선택 대기 중에는 자동으로 맞추지 않는다 (다시 시도 타이머·재연결·사용자가 처리).
+  // 다만 다시 시도 시각이 지났거나 인터넷이 돌아왔으면 맞춘다 (그 일을 맡은 탭이 닫혔을 수 있다)
+  const canAuto = () => {
+    if (!db.saved()?.config) return false
+    const status = getStatus()
+    if (status.state === 'error') return Boolean(status.nextRetryAt) && nowMs() >= Date.parse(status.nextRetryAt)
+    if (status.state === 'offline') return isOnline()
+    return status.state !== 'choice'
+  }
+
   const schedule = () => {
-    if (!saved()?.config || box.status.state === 'choice') return
+    if (!canAuto()) return
     timers.clearTimeout(box.debounce)
     box.debounce = timers.setTimeout(() => syncNow('auto', { wait: false }), DEBOUNCE_MS)
   }
@@ -87,28 +109,27 @@ export const createSyncEngine = ({ store, kv, createClient, now = () => new Date
   const connect = (input) => {
     const valid = validateSyncConfig(input)
     if (!valid.ok) return Promise.resolve(valid)
-    save({ config: valid.value, meta: null, lastSyncAt: null })
+    stopRetry()
+    db.save({ config: valid.value, meta: null, lastSyncAt: null })
+    db.writeStatus(EMPTY_STATUS)
     return syncNow('auto')
   }
 
   // 연결만 끊는다. 이 PC 데이터는 그대로 둔다.
   const disconnect = () => {
     box.gen += 1
-    try {
-      kv?.removeItem(SYNC_KEY)
-    } catch {
-      // 지우지 못해도 상태는 끊김으로 보여 준다
-    }
-    setStatus({ state: 'idle', message: '' })
+    stopRetry()
+    db.clearAll()
+    notify()
   }
 
   // 초기화·샘플·백업 불러오기로 이 PC 데이터를 통째로 바꾸면, 다음 맞추기를 처음 연결처럼 처리한다
   // (이 PC가 비었으면 시트 데이터를 받고, 둘 다 있으면 어느 쪽을 쓸지 고르게 한다)
   const relink = () => {
-    if (!saved()?.config) return
+    if (!db.saved()?.config) return
     box.gen += 1
-    save({ meta: null })
-    setStatus({ state: 'idle', message: '이 PC 데이터를 바꿨습니다. 다음에 맞출 때 시트와 다시 맞춥니다.' })
+    db.save({ meta: null })
+    setStatus({ state: 'idle', message: '이 PC 데이터를 바꿨습니다. 다음에 맞출 때 시트와 다시 맞춥니다.', failures: 0, nextRetryAt: null })
   }
 
   const start = () => {
@@ -118,9 +139,10 @@ export const createSyncEngine = ({ store, kv, createClient, now = () => new Date
       if (kind === 'replace') relink()
       else if (kind === 'apply' && !box.running) schedule()
     })
-    timers.setInterval(() => saved()?.config && syncNow('auto', { wait: false }), INTERVAL_MS)
-    timers.addEventListener?.('online', () => syncNow('auto', { wait: false }))
-    if (saved()?.config) syncNow('auto', { wait: false })
+    timers.setInterval(() => canAuto() && syncNow('auto', { wait: false }), INTERVAL_MS)
+    timers.addEventListener?.('online', () => (db.saved()?.config ? syncNow('auto', { wait: false }) : null))
+    timers.addEventListener?.('offline', () => (db.saved()?.config ? setStatus({ state: 'offline', message: OFFLINE_MESSAGE, nextRetryAt: null }) : null))
+    if (db.saved()?.config) syncNow('auto', { wait: false })
   }
 
   const subscribe = (listener) => {
@@ -128,5 +150,8 @@ export const createSyncEngine = ({ store, kv, createClient, now = () => new Date
     return () => listeners.delete(listener)
   }
 
-  return { connect, disconnect, syncNow, start, subscribe, getStatus }
+  // 다른 탭이 상태를 바꿨을 때(브라우저 storage 이벤트) 부른다
+  const refresh = () => notify()
+
+  return { connect, disconnect, syncNow, start, subscribe, getStatus, refresh }
 }

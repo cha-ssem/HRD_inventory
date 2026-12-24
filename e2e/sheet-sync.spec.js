@@ -1,30 +1,12 @@
 // Step 2-1 완료 기준: 두 PC(브라우저 두 개)가 같은 시트에 연결하면 같은 숫자가 보인다
 // 시트는 실제 Apps Script 코드(apps-script/*.gs)를 가짜 Google 서비스 위에서 돌린 것이다.
 import { expect, test } from '@playwright/test'
-import { loadAppsScript } from '../tests/support/fakeGoogle.js'
 import { loadSample, stat } from './helpers.js'
-
-const TOKEN = 'k'.repeat(32)
-const URL = 'https://script.google.com/macros/s/E2E_TEST_DEPLOY/exec'
-
-const routeToSheet = async (context, gs) => {
-  await context.route('https://script.google.com/**', async (route) => {
-    const body = JSON.parse(route.request().postData() ?? '{}')
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(gs.post(body)) })
-  })
-}
-
-const connect = async (page) => {
-  await page.goto('/#/settings')
-  const form = page.getByRole('form', { name: '시트 연결' })
-  await form.getByLabel('Apps Script 웹 앱 주소').fill(URL)
-  await form.getByLabel('접속 키').fill(TOKEN)
-  await form.getByRole('button', { name: '연결' }).click()
-}
+import { connectSheet as connect, createFakeSheet } from './sheetHelpers.js'
 
 const syncNow = async (page) => {
   await page.goto('/#/settings')
-  await page.getByRole('button', { name: '지금 맞추기' }).click()
+  await page.locator('main').getByRole('button', { name: '지금 맞추기' }).click()
   await expect(page.getByText(/시트와 맞췄습니다. 받음/)).toBeVisible()
 }
 
@@ -34,11 +16,11 @@ const dashboardNumbers = async (page) => {
 }
 
 test('PC 두 대가 같은 시트에 연결하면 같은 숫자를 보고, 한쪽 입력이 다른 쪽에 나타난다', async ({ browser }) => {
-  const gs = loadAppsScript({ properties: { APP_TOKEN: TOKEN } })
+  const sheet = createFakeSheet()
   const pcA = await browser.newContext()
   const pcB = await browser.newContext()
-  await routeToSheet(pcA, gs)
-  await routeToSheet(pcB, gs)
+  await sheet.attach(pcA)
+  await sheet.attach(pcB)
   const a = await pcA.newPage()
   const b = await pcB.newPage()
 
@@ -60,11 +42,11 @@ test('PC 두 대가 같은 시트에 연결하면 같은 숫자를 보고, 한�
 })
 
 test('시트와 이 PC에 모두 데이터가 있으면 고르게 하고, [시트 데이터 받기]로 맞춘다', async ({ browser }) => {
-  const gs = loadAppsScript({ properties: { APP_TOKEN: TOKEN } })
+  const sheet = createFakeSheet()
   const pcA = await browser.newContext()
   const pcB = await browser.newContext()
-  await routeToSheet(pcA, gs)
-  await routeToSheet(pcB, gs)
+  await sheet.attach(pcA)
+  await sheet.attach(pcB)
   const a = await pcA.newPage()
   const b = await pcB.newPage()
   await loadSample(a)
@@ -88,7 +70,7 @@ test('주소 형식이 틀리면 연결하지 않고 알린다', async ({ page }
   await page.goto('/#/settings')
   const form = page.getByRole('form', { name: '시트 연결' })
   await form.getByLabel('Apps Script 웹 앱 주소').fill('https://example.com/exec')
-  await form.getByLabel('접속 키').fill(TOKEN)
+  await form.getByLabel('접속 키').fill('k'.repeat(32))
   await form.getByRole('button', { name: '연결' }).click()
   await expect(page.getByText(/Apps Script 웹 앱 주소\(https/)).toBeVisible()
   await expect(form).toBeVisible()

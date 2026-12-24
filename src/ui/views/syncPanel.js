@@ -4,7 +4,17 @@ import { button, field, input, section } from '../components.js'
 import { downloadText, h, readForm } from '../dom.js'
 import { confirmDialog, toast } from '../feedback.js'
 
-const TONE = { ok: 'ok', error: 'warn', choice: 'warn', syncing: '' }
+const TONE = { ok: 'ok', error: 'warn', choice: 'warn', offline: 'warn', syncing: '' }
+
+const TABLE_LABELS = {
+  employees: '직원', departments: '부서', courses: '교육과정', enrollments: '수강', attendance: '근태', leaves: '휴가',
+  leaveTypes: '휴가 종류', competencies: '역량', cycles: '평가 회차', reviews: '평가', settings: '설정',
+}
+
+// 시트가 받지 않은 기록 (Step 2-2). 보통은 없고, 있으면 관리자에게 알릴 수 있게 이유를 보여 준다.
+const rejectedList = (rejected) => (rejected?.length ? h('div', { class: 'choice' },
+  h('p', {}, h('strong', {}, `시트가 받지 않은 기록 ${rejected.length}건`), ' — 이 PC에는 남아 있습니다. 계속 나오면 백업 파일을 내려받아 담당자에게 전달해 주세요.'),
+  h('ul', {}, rejected.slice(0, 10).map((r) => h('li', {}, `${TABLE_LABELS[r.table] ?? r.table} · ${r.reason}`)))) : null)
 
 const timeText = (iso) => (iso ? new Date(iso).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' }) : '아직 없음')
 
@@ -57,6 +67,7 @@ const connectedView = (engine, store, status, today) => {
       h('dt', {}, '마지막으로 맞춘 시각'), h('dd', {}, timeText(status.lastSyncAt)),
       h('dt', {}, '아직 보내지 않은 기록'), h('dd', {}, status.pending === null ? '-' : `${status.pending}건`)),
     status.state === 'choice' ? choiceBox(engine, store, status, today) : null,
+    rejectedList(status.rejected),
     h('div', { class: 'actions' },
       button(status.state === 'syncing' ? '맞추는 중…' : '지금 맞추기', async () => report(await engine.syncNow()), 'btn-primary', { disabled: status.state === 'syncing' }),
       button('연결 끊기', disconnect)))
