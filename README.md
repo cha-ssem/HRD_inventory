@@ -17,8 +17,12 @@ npm run build        # dist/index.html 한 파일로 만들기
 ```
 
 ## 배포
-GitHub 저장소의 main 브랜치에 올리면 자동 검사를 통과한 경우에만 GitHub Pages에 배포됩니다
-(저장소 Settings → Pages → Source: GitHub Actions).
+GitHub 저장소의 main 브랜치에 올리면 규칙 검사·화면 검사·빌드를 통과한 경우에만
+빌드 결과(dist)가 `gh-pages` 브랜치에 올라가고, GitHub Pages가 그 브랜치를 배포합니다.
+(저장소 Settings → Pages → Source: Deploy from a branch → Branch: gh-pages / (root))
+
+- `gh-pages`는 배포 전용 브랜치입니다. 직접 고치지 않습니다 (배포할 때마다 새로 덮어씁니다).
+- Pages 브랜치를 main으로 바꾸면 빌드 전 원본이 배포되어 빈 화면이 됩니다.
 
 ## 주의
 - 실제 직원 정보는 개발·시연 중에 입력하지 않습니다.
