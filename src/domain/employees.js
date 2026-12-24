@@ -44,14 +44,17 @@ const normalizeInput = (input) => ({
   employmentType: clean(input.employmentType),
 })
 
-const validateFields = (state, data) => {
+// 퇴사자가 원래 부서에 그대로 있으면 그 부서를 사용 중지했어도 고칠 수 있다 (2-0 리뷰 L4)
+const keepsClosedDept = (current, data) => current?.status === '퇴사' && current.deptId === data.deptId
+
+const validateFields = (state, data, current) => {
   const dept = state.departments.find((d) => d.id === data.deptId)
   if (!data.empNo) return '사번을 입력해 주세요.'
   if (!EMP_NO_PATTERN.test(data.empNo)) return '사번은 영문, 숫자, 하이픈(-)으로 20자 이내로 입력해 주세요.'
   if (!data.name) return '이름을 입력해 주세요.'
   if (data.name.length > 30) return '이름은 30자 이내로 입력해 주세요.'
   if (!dept) return '부서를 선택해 주세요.'
-  if (!dept.active) return '사용하지 않는 부서입니다. 다른 부서를 선택해 주세요.'
+  if (!dept.active && !keepsClosedDept(current, data)) return '사용하지 않는 부서입니다. 다른 부서를 선택해 주세요.'
   if (!state.ranks.includes(data.rank)) return '직급을 목록에서 선택해 주세요.'
   if (data.job.length > 30) return '직무는 30자 이내로 입력해 주세요.'
   if (!isValidDate(data.hireDate)) return '입사일을 올바른 날짜로 입력해 주세요.'
@@ -76,7 +79,7 @@ export const updateEmployee = (state, id, input, ctx) => {
   const current = findEmployee(state, id)
   if (!current) return fail('직원을 찾을 수 없습니다.')
   const data = normalizeInput(input)
-  const error = validateFields(state, data)
+  const error = validateFields(state, data, current)
   if (error) return fail(error)
   if (duplicateEmpNo(state, data.empNo, id)) return fail(`사번 ${data.empNo}은 이미 등록되어 있습니다.`)
   const early = data.hireDate > current.hireDate ? recordsBefore(state, id, data.hireDate) : 0

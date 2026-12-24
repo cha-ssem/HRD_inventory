@@ -1,0 +1,79 @@
+// 시트와 주고받는 기록 단위 규칙 (화면과 무관한 순수 함수)
+// snapshot: { 표 이름: { 번호: 마지막으로 시트와 맞춘 고친 시각 } }. 이것과 다른 기록이 「아직 보내지 않은 변경」이다.
+import { createEmptyState } from '../domain/defaults.js'
+import { stateProblem } from '../domain/stateSchema.js'
+
+export const LIST_TABLES = ['employees', 'departments', 'courses', 'enrollments', 'attendance', 'leaves', 'leaveTypes', 'competencies', 'cycles', 'reviews']
+export const SETTINGS_TABLE = 'settings'
+export const SETTINGS_ID = 'settings'
+const DATA_TABLES = LIST_TABLES.filter((t) => t !== 'leaveTypes')
+
+export const versionOf = (record) => String(record?.updatedAt ?? record?.createdAt ?? '')
+
+// 직급 목록과 연차 규칙은 설정 기록 하나로 주고받는다
+const settingsRecord = (state) => ({
+  id: SETTINGS_ID, ranks: state.ranks, annualLeaveRule: state.settings.annualLeaveRule, updatedAt: state.settings.updatedAt ?? '',
+})
+
+export const toTables = (state) => ({
+  ...Object.fromEntries(LIST_TABLES.map((t) => [t, state[t]])),
+  [SETTINGS_TABLE]: [settingsRecord(state)],
+})
+
+export const countRecords = (tables) => Object.values(tables).reduce((sum, list) => sum + list.length, 0)
+
+// 기본 휴가 종류·직급만 있는 상태는 비어 있다고 본다
+export const isLocalEmpty = (state) => DATA_TABLES.every((t) => state[t].length === 0)
+
+export const changedRecords = (state, snapshot) => Object.fromEntries(
+  Object.entries(toTables(state))
+    .map(([table, list]) => [table, list.filter((r) => (snapshot[table] ?? {})[r.id] !== versionOf(r))])
+    .filter(([, list]) => list.length > 0),
+)
+
+// 표마다 앞에서부터 모아 최대 max건
+export const takeBatch = (tables, max) => Object.entries(tables).reduce((acc, [table, list]) => {
+  const room = max - countRecords(acc)
+  return room > 0 ? { ...acc, [table]: list.slice(0, room) } : acc
+}, {})
+
+const upsert = (list, record) => {
+  const index = list.findIndex((r) => r.id === record.id)
+  return index < 0 ? [...list, record] : list.map((r, i) => (i === index ? record : r))
+}
+
+const applyRecord = (state, table, record) => {
+  if (table !== SETTINGS_TABLE) return { ...state, [table]: upsert(state[table], record) }
+  return { ...state, ranks: record.ranks, settings: { ...state.settings, annualLeaveRule: record.annualLeaveRule, updatedAt: record.updatedAt } }
+}
+
+const localOf = (state, table, id) => (table === SETTINGS_TABLE ? settingsRecord(state) : state[table].find((r) => r.id === id))
+
+// 받을지 정한다: 이 PC에 없거나, 이 PC에서 고치지 않았거나, 시트 쪽이 더 최근에 고쳐졌으면 받는다
+const shouldTake = (local, synced, remote) =>
+  !local || synced === versionOf(local) || versionOf(remote) > versionOf(local)
+
+// 시트에서 받은 기록을 합친다. adopt면 이 PC 데이터 대신 시트 데이터를 쓴다(빈 상태에서 시작).
+export const mergeRemote = (state, snapshot, remoteTables, { adopt = false } = {}) => {
+  const base = adopt ? createEmptyState() : state
+  const start = { state: base, snapshot, taken: 0 }
+  const merged = Object.entries(remoteTables).reduce((acc, [table, records]) => {
+    if (table !== SETTINGS_TABLE && !LIST_TABLES.includes(table)) return acc
+    return records.reduce((inner, remote) => {
+      const local = localOf(inner.state, table, remote.id)
+      const synced = (inner.snapshot[table] ?? {})[remote.id]
+      const tableSnap = { ...(inner.snapshot[table] ?? {}), [remote.id]: versionOf(remote) }
+      // 이 PC에 같은 시각의 기록이 이미 있으면(방금 보낸 기록 등) 화면은 그대로 두고 맞춘 시각만 남긴다
+      if (!adopt && local && versionOf(local) === versionOf(remote)) return { ...inner, snapshot: { ...inner.snapshot, [table]: tableSnap } }
+      if (!adopt && !shouldTake(local, synced, remote)) return inner
+      return { state: applyRecord(inner.state, table, remote), snapshot: { ...inner.snapshot, [table]: tableSnap }, taken: inner.taken + 1 }
+    }, acc)
+  }, start)
+  const problem = merged.taken > 0 || adopt ? stateProblem(merged.state) : ''
+  return problem ? { ok: false, error: `시트에서 받은 데이터 형식이 맞지 않아 반영하지 않았습니다. ${problem}` } : { ok: true, ...merged }
+}
+
+// 시트가 받은 기록은 보낸 시각으로 맞춘 것으로 표시한다 (보낸 뒤 다시 고친 기록은 시각이 달라 다음에 또 보낸다)
+export const markSent = (snapshot, accepted) => accepted.reduce((acc, { table, id, version }) => ({
+  ...acc, [table]: { ...(acc[table] ?? {}), [id]: version },
+}), snapshot)

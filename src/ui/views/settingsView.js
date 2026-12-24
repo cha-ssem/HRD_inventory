@@ -11,6 +11,7 @@ import {
 import { downloadText, h, readFileText, readForm } from '../dom.js'
 import { confirmDialog, runAction, toast } from '../feedback.js'
 import { leaveTypesPanel } from './leaveTypesPanel.js'
+import { syncPanel } from './syncPanel.js'
 
 const inlineForm = (label, name, onSubmit, { buttonLabel = '추가', inputLabel, ...attrs } = {}) => {
   const form = h('form', { class: 'inline-form', 'aria-label': label },
@@ -32,9 +33,9 @@ const deptPanel = (state, store) => section('부서',
   ], state.departments, '부서가 없습니다.'))
 
 const rankPanel = (state, store) => section('직급',
-  inlineForm('직급 추가', 'rank', (name) => runAction(store, (s) => addRank(s, name), '직급을 추가했습니다.'), { placeholder: '새 직급', inputLabel: '새 직급' }),
+  inlineForm('직급 추가', 'rank', (name) => runAction(store, (s, ctx) => addRank(s, name, ctx), '직급을 추가했습니다.'), { placeholder: '새 직급', inputLabel: '새 직급' }),
   h('div', { class: 'chips' }, state.ranks.map((rank) =>
-    h('span', { class: 'chip' }, rank, button('×', () => runAction(store, (s) => removeRank(s, rank), '직급을 지웠습니다.'), 'chip-remove', { 'aria-label': `${rank} 지우기` })))))
+    h('span', { class: 'chip' }, rank, button('×', () => runAction(store, (s, ctx) => removeRank(s, rank, ctx), '직급을 지웠습니다.'), 'chip-remove', { 'aria-label': `${rank} 지우기` })))))
 
 const rulePanel = (state, store) => {
   const rule = state.settings.annualLeaveRule
@@ -47,7 +48,7 @@ const rulePanel = (state, store) => {
     h('div', { class: 'actions' }, h('button', { type: 'submit', class: 'btn btn-primary' }, '저장')))
   form.addEventListener('submit', (event) => {
     event.preventDefault()
-    runAction(store, (s) => updateAnnualRule(s, readForm(form)), '연차 규칙을 저장했습니다.')
+    runAction(store, (s, ctx) => updateAnnualRule(s, readForm(form), ctx), '연차 규칙을 저장했습니다.')
   })
   return section('연차 규칙', h('p', { class: 'muted' }, '기본값은 근로기준법 제60조를 예시로 넣은 것입니다. 입사일 기준이며, 회사 규정(회계연도 기준 등)과 다르면 노무 담당자와 확인해 주세요.'), form)
 }
@@ -80,8 +81,9 @@ const dataPanel = (store, today) => {
       button('전체 초기화', () => replaceAll(store, '모든 데이터를 지울까요? 먼저 백업을 내려받아 두세요.', createEmptyState(), '초기화했습니다.'), 'btn-danger')))
 }
 
-export const renderSettings = ({ store, state, today }) => h('div', {},
-  pageHeader('설정', '부서·직급, 연차 규칙, 백업을 관리합니다.'),
+export const renderSettings = ({ store, state, today, sync }) => h('div', {},
+  pageHeader('설정', '시트 연결, 부서·직급, 연차 규칙, 백업을 관리합니다.'),
+  syncPanel(sync, store, today),
   dataPanel(store, today),
   h('div', { class: 'two-col' }, deptPanel(state, store), rankPanel(state, store)),
   rulePanel(state, store),

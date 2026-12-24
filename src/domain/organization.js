@@ -27,16 +27,19 @@ export const setDepartmentActive = (state, id, active, ctx) => {
   return ok({ ...state, departments: replaceById(state.departments, id, { active, updatedAt: ctx.now() }) })
 }
 
-export const addRank = (state, rawName) => {
+// 직급 목록은 설정에 속하므로 바꾸면 설정의 고친 시각을 남긴다 (시트 연동에서 최신 쪽을 가리는 데 쓴다)
+const touchSettings = (state, ctx) => ({ ...state.settings, updatedAt: ctx.now() })
+
+export const addRank = (state, rawName, ctx) => {
   const name = clean(rawName)
   if (!name) return fail('직급 이름을 입력해 주세요.')
   if (state.ranks.includes(name)) return fail('이미 있는 직급입니다.')
-  return ok({ ...state, ranks: [...state.ranks, name] })
+  return ok({ ...state, ranks: [...state.ranks, name], settings: touchSettings(state, ctx) })
 }
 
-export const removeRank = (state, name) => {
+export const removeRank = (state, name, ctx) => {
   if (state.employees.some((emp) => emp.rank === name)) return fail('이 직급을 쓰는 직원이 있어 지울 수 없습니다.')
-  return ok({ ...state, ranks: state.ranks.filter((rank) => rank !== name) })
+  return ok({ ...state, ranks: state.ranks.filter((rank) => rank !== name), settings: touchSettings(state, ctx) })
 }
 
 export const departmentName = (state, id) => state.departments.find((d) => d.id === id)?.name ?? '(없음)'

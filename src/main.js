@@ -3,6 +3,8 @@ import { STORAGE_KEY, createStorage, getBrowserStorageBackend } from './data/sto
 import { browserCtx, createStore } from './data/store.js'
 import { todayISO } from './domain/dates.js'
 import { clear, h } from './ui/dom.js'
+import { createSyncClient } from './sync/client.js'
+import { createSyncEngine } from './sync/engine.js'
 import { toast } from './ui/feedback.js'
 import { renderAttendance } from './ui/views/attendanceView.js'
 import { renderCourses } from './ui/views/coursesView.js'
@@ -44,6 +46,8 @@ const parseHash = () => {
 }
 
 const store = createStore({ storage: createStorage(getBrowserStorageBackend()), ctx: browserCtx() })
+// 구글 시트 연결 (Step 2-1). 연결하지 않았으면 아무 요청도 보내지 않는다.
+const sync = createSyncEngine({ store, kv: getBrowserStorageBackend(), createClient: (config) => createSyncClient(config), timers: window })
 const app = document.getElementById('app')
 const nav = document.getElementById('nav')
 
@@ -63,7 +67,7 @@ const pickView = (path) => (store.status().locked ? renderRecovery : ROUTES[path
 const render = () => {
   const { path, params } = parseHash()
   renderNav(path)
-  const context = { store, state: store.getState(), params, today: todayISO(), navigate, rerender: render }
+  const context = { store, sync, state: store.getState(), params, today: todayISO(), navigate, rerender: render }
   const view = (() => {
     try {
       return pickView(path)(context)
@@ -75,6 +79,10 @@ const render = () => {
 }
 
 store.subscribe(render)
+// 시트 연결 상태가 바뀌면 설정 화면만 다시 그린다 (다른 화면의 입력 중인 내용을 지우지 않도록)
+sync.subscribe(() => {
+  if (parseHash().path === '/settings') render()
+})
 
 // 다른 탭에서 저장하면 이 탭 화면도 바로 최신 내용으로 바꾼다 (2-0 리뷰 H2)
 window.addEventListener('storage', (event) => {
@@ -86,3 +94,4 @@ window.addEventListener('hashchange', () => {
   window.scrollTo(0, 0)
 })
 render()
+sync.start()

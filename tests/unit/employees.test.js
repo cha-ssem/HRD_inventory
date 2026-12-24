@@ -95,3 +95,17 @@ describe('직원 검색 (EMP-06)', () => {
     expect(searchEmployees(list, {})).toHaveLength(3)
   })
 })
+
+describe('2-0 리뷰 L4 (Step 2-1에서 반영)', () => {
+  it('퇴사자는 소속 부서를 사용 중지해도 정보를 고칠 수 있다. 재직자는 다른 부서를 고르게 한다', () => {
+    const ctx = makeCtx()
+    const added = addEmployee(baseState(), employee({ empNo: 'L4-1' }), ctx)
+    const emp = added.value
+    const retired = retireEmployee(added.state, emp.id, '2026-06-30', ctx).state
+    const closed = { ...retired, departments: retired.departments.map((d) => (d.id === emp.deptId ? { ...d, active: false } : d)) }
+    const edit = { ...employee({ empNo: 'L4-1', deptId: emp.deptId }), job: '메모 수정' }
+    expect(updateEmployee(closed, emp.id, edit, ctx).ok).toBe(true)
+    const active = { ...added.state, departments: closed.departments }
+    expect(updateEmployee(active, emp.id, edit, ctx).error).toBe('사용하지 않는 부서입니다. 다른 부서를 선택해 주세요.')
+  })
+})

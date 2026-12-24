@@ -26,11 +26,19 @@ describe('부서·직급 관리 (EMP-04)', () => {
   })
 
   it('직급을 추가하고, 쓰는 직급은 지우지 않는다', () => {
-    expect(addRank(baseState(), ' 이사 ').state.ranks.at(-1)).toBe('이사')
-    expect(addRank(baseState(), '사원').error).toBe('이미 있는 직급입니다.')
-    expect(addRank(baseState(), '').error).toBe('직급 이름을 입력해 주세요.')
+    expect(addRank(baseState(), ' 이사 ', makeCtx()).state.ranks.at(-1)).toBe('이사')
+    expect(addRank(baseState(), '사원', makeCtx()).error).toBe('이미 있는 직급입니다.')
+    expect(addRank(baseState(), '', makeCtx()).error).toBe('직급 이름을 입력해 주세요.')
     const state = { ...baseState(), employees: [employee({ rank: '사원' })] }
-    expect(removeRank(state, '사원').error).toBe('이 직급을 쓰는 직원이 있어 지울 수 없습니다.')
-    expect(removeRank(state, '부장').state.ranks).not.toContain('부장')
+    expect(removeRank(state, '사원', makeCtx()).error).toBe('이 직급을 쓰는 직원이 있어 지울 수 없습니다.')
+    expect(removeRank(state, '부장', makeCtx()).state.ranks).not.toContain('부장')
+  })
+})
+
+describe('Step 2-1 설정을 고친 시각', () => {
+  const ctx = { newId: () => 'x', now: () => '2026-12-25T00:00:00.000Z' }
+  it('직급을 더하거나 지우면 설정의 고친 시각이 남는다 (시트 연동에서 최신 쪽을 가리는 데 쓴다)', () => {
+    expect(addRank(baseState(), '이사', ctx).state.settings.updatedAt).toBe('2026-12-25T00:00:00.000Z')
+    expect(removeRank(baseState(), '부장', ctx).state.settings.updatedAt).toBe('2026-12-25T00:00:00.000Z')
   })
 })

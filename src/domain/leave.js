@@ -79,7 +79,7 @@ export const annualLeaveBalance = (state, employeeId, asOf) => {
   return { granted, used, remaining: granted - used, periodStart, periodEnd }
 }
 
-export const updateAnnualRule = (state, input) => {
+export const updateAnnualRule = (state, input, ctx) => {
   const base = toNumber(input.base)
   const addEveryYears = toNumber(input.addEveryYears)
   const max = toNumber(input.max)
@@ -87,5 +87,5 @@ export const updateAnnualRule = (state, input) => {
   if (!(Number.isInteger(addEveryYears) && addEveryYears >= 1 && addEveryYears <= 10)) return fail('가산 주기는 1~10년 사이로 입력해 주세요.')
   if (!(Number.isInteger(max) && max >= base && max <= 60)) return fail('최대 일수는 기본 일수 이상, 60 이하로 입력해 주세요.')
   const annualLeaveRule = { firstYearMonthly: Boolean(input.firstYearMonthly), base, addEveryYears, max }
-  return ok({ ...state, settings: { ...state.settings, annualLeaveRule } })
+  return ok({ ...state, settings: { ...state.settings, annualLeaveRule, updatedAt: ctx.now() } })
 }

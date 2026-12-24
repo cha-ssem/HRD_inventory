@@ -9,7 +9,8 @@ export const createStore = ({ storage, ctx, initial }) => {
   const loaded = initial ? { status: 'ok', state: initial, raw: undefined } : storage.read()
   const box = { state: createEmptyState(), raw: null, locked: false, reason: '', listeners: [] }
 
-  const notify = () => box.listeners.forEach((listener) => listener(box.state))
+  // kind: 'apply'(입력) · 'replace'(전체 교체) · 'sync'(다른 탭 내용 반영). 시트 연동이 전체 교체를 구별하는 데 쓴다.
+  const notify = (kind) => box.listeners.forEach((listener) => listener(box.state, kind))
 
   const adopt = (result) => {
     if (result.status === 'unreadable') {
@@ -29,11 +30,11 @@ export const createStore = ({ storage, ctx, initial }) => {
     const saved = storage.save(result.state, box.raw)
     if (saved.conflict) {
       adopt(saved.current)
-      notify()
+      notify('sync')
       return { ok: false, conflict: true, error: CONFLICT }
     }
     Object.assign(box, { state: result.state, raw: saved.ok ? saved.raw : box.raw })
-    notify()
+    notify('apply')
     return { ...result, saved: saved.ok }
   }
 
@@ -41,7 +42,7 @@ export const createStore = ({ storage, ctx, initial }) => {
   const replace = (next) => {
     const saved = storage.save(next)
     Object.assign(box, { state: next, raw: saved.ok ? saved.raw : box.raw, locked: false, reason: '' })
-    notify()
+    notify('replace')
     return { ok: true, saved: saved.ok }
   }
 
@@ -50,7 +51,7 @@ export const createStore = ({ storage, ctx, initial }) => {
     const current = storage.read()
     if (current.raw === box.raw) return false
     adopt(current)
-    notify()
+    notify('sync')
     return true
   }
 

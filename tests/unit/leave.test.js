@@ -84,10 +84,18 @@ describe('연차 잔여 (ATT-03)', () => {
 
 describe('연차 규칙 설정', () => {
   it('숫자 범위를 확인하고 저장한다', () => {
-    const result = updateAnnualRule(baseState(), { firstYearMonthly: false, base: '16', addEveryYears: '2', max: '25' })
+    const result = updateAnnualRule(baseState(), { firstYearMonthly: false, base: '16', addEveryYears: '2', max: '25' }, makeCtx())
     expect(result.state.settings.annualLeaveRule).toEqual({ firstYearMonthly: false, base: 16, addEveryYears: 2, max: 25 })
-    expect(updateAnnualRule(baseState(), { base: '0', addEveryYears: '2', max: '25' }).error).toBe('기본 일수는 1~30 사이로 입력해 주세요.')
-    expect(updateAnnualRule(baseState(), { base: '15', addEveryYears: '0', max: '25' }).error).toBe('가산 주기는 1~10년 사이로 입력해 주세요.')
-    expect(updateAnnualRule(baseState(), { base: '15', addEveryYears: '2', max: '10' }).error).toBe('최대 일수는 기본 일수 이상, 60 이하로 입력해 주세요.')
+    expect(updateAnnualRule(baseState(), { base: '0', addEveryYears: '2', max: '25' }, makeCtx()).error).toBe('기본 일수는 1~30 사이로 입력해 주세요.')
+    expect(updateAnnualRule(baseState(), { base: '15', addEveryYears: '0', max: '25' }, makeCtx()).error).toBe('가산 주기는 1~10년 사이로 입력해 주세요.')
+    expect(updateAnnualRule(baseState(), { base: '15', addEveryYears: '2', max: '10' }, makeCtx()).error).toBe('최대 일수는 기본 일수 이상, 60 이하로 입력해 주세요.')
+  })
+})
+
+describe('Step 2-1 연차 규칙을 고친 시각', () => {
+  it('연차 규칙을 저장하면 설정의 고친 시각이 남는다', () => {
+    const ctx = { newId: () => 'x', now: () => '2026-12-25T00:00:00.000Z' }
+    const result = updateAnnualRule(baseState(), { firstYearMonthly: true, base: '15', addEveryYears: '2', max: '25' }, ctx)
+    expect(result.state.settings.updatedAt).toBe('2026-12-25T00:00:00.000Z')
   })
 })

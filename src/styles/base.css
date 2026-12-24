@@ -120,3 +120,11 @@ td > .inline-form { margin: 0; align-items: center; }
 .training-summary p { margin: 0 0 8px; }
 .revision { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line); }
 .revision h3 { margin: 0; }
+
+/* 시트 연결 */
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 12px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.status-ok { color: var(--ok); }
+.status-warn { color: var(--warn); }
+.choice { padding: 12px; margin-bottom: 12px; border: 1px solid var(--warn); border-radius: 8px; background: var(--warn-soft); }
