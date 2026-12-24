@@ -1,7 +1,7 @@
 import { findCourse } from '../../domain/courses.js'
 import { yearOf } from '../../domain/dates.js'
 import { employeeTraining } from '../../domain/employeeTraining.js'
-import { findEmployee, retireEmployee, updateEmployee } from '../../domain/employees.js'
+import { findEmployee, recordsAfter, retireEmployee, updateEmployee } from '../../domain/employees.js'
 import { annualLeaveBalance, findLeaveType } from '../../domain/leave.js'
 import { departmentName } from '../../domain/organization.js'
 import { employeeResults } from '../../domain/reviews.js'
@@ -23,6 +23,14 @@ const editForm = (state, store, emp) => {
   return form
 }
 
+// 퇴사일 이후 기록이 있으면 몇 건을 함께 취소하는지 미리 알린다 (2-0 리뷰 M4)
+const retireMessage = (state, emp, leaveDate) => {
+  const later = recordsAfter(state, emp.id, leaveDate)
+  const base = `${emp.name} 님을 ${leaveDate}자로 퇴사 처리할까요? 지난 기록은 그대로 남습니다.`
+  if (later.total === 0) return base
+  return `${base} 퇴사일 이후 기록 ${later.total}건(근태 ${later.attendance}, 휴가 ${later.leaves}, 교육 ${later.enrollments})은 함께 「취소」로 바뀝니다.`
+}
+
 const retireForm = (store, emp, today) => {
   const form = h('form', { class: 'inline-form', 'aria-label': '퇴사 처리' },
     field('퇴사일', input('leaveDate', { type: 'date', value: today, required: true })),
@@ -30,7 +38,7 @@ const retireForm = (store, emp, today) => {
   form.addEventListener('submit', async (event) => {
     event.preventDefault()
     const { leaveDate } = readForm(form)
-    const yes = await confirmDialog(`${emp.name} 님을 ${leaveDate}자로 퇴사 처리할까요? 기록은 그대로 남습니다.`, '퇴사 처리')
+    const yes = await confirmDialog(retireMessage(store.getState(), emp, leaveDate), '퇴사 처리')
     if (yes) runAction(store, (s, ctx) => retireEmployee(s, emp.id, leaveDate, ctx), '퇴사 처리했습니다.')
   })
   return form

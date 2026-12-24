@@ -1,6 +1,29 @@
 import { isValidDate } from './dates.js'
 import { clean, fail, ok, replaceById } from './result.js'
 
+const active = (list, employeeId) => list.filter((r) => !r.cancelled && r.employeeId === employeeId)
+
+// 입사일보다 앞선 기록 건수 (취소 기록 제외)
+const recordsBefore = (state, employeeId, date) =>
+  active(state.enrollments, employeeId).filter((r) => r.date < date).length
+  + active(state.attendance, employeeId).filter((r) => r.date < date).length
+  + active(state.leaves, employeeId).filter((r) => r.startDate < date).length
+
+// 퇴사일 다음 날부터 시작하는 기록 (취소 기록 제외)
+const laterRecords = (state, employeeId, leaveDate) => ({
+  attendance: active(state.attendance, employeeId).filter((r) => r.date > leaveDate),
+  leaves: active(state.leaves, employeeId).filter((r) => r.startDate > leaveDate),
+  enrollments: active(state.enrollments, employeeId).filter((r) => r.date > leaveDate),
+})
+
+export const recordsAfter = (state, employeeId, leaveDate) => {
+  const later = laterRecords(state, employeeId, leaveDate)
+  const counts = { attendance: later.attendance.length, leaves: later.leaves.length, enrollments: later.enrollments.length }
+  return { ...counts, total: counts.attendance + counts.leaves + counts.enrollments }
+}
+
+const cancelIds = (list, ids, at) => list.map((r) => (ids.has(r.id) ? { ...r, cancelled: true, cancelledAt: at, updatedAt: at } : r))
+
 export const EMPLOYMENT_TYPES = ['정규직', '계약직', '파견', '인턴']
 export const EDITABLE_STATUSES = ['재직', '휴직']
 export const STATUSES = ['재직', '휴직', '퇴사']
@@ -56,6 +79,8 @@ export const updateEmployee = (state, id, input, ctx) => {
   const error = validateFields(state, data)
   if (error) return fail(error)
   if (duplicateEmpNo(state, data.empNo, id)) return fail(`사번 ${data.empNo}은 이미 등록되어 있습니다.`)
+  const early = data.hireDate > current.hireDate ? recordsBefore(state, id, data.hireDate) : 0
+  if (early) return fail(`입사일(${data.hireDate})보다 앞선 기록이 ${early}건 있습니다. 그 기록을 먼저 취소하거나 입사일을 다시 확인해 주세요.`)
   const requested = input.status === undefined ? current.status : clean(input.status)
   const status = current.status === '퇴사' ? '퇴사' : requested
   if (current.status !== '퇴사' && !EDITABLE_STATUSES.includes(requested)) {
@@ -71,8 +96,17 @@ export const retireEmployee = (state, id, leaveDate, ctx) => {
   if (current.status === '퇴사') return fail('이미 퇴사 처리된 직원입니다.')
   if (!isValidDate(leaveDate)) return fail('퇴사일을 올바른 날짜로 입력해 주세요.')
   if (leaveDate < current.hireDate) return fail(`퇴사일은 입사일(${current.hireDate}) 이후여야 합니다.`)
-  const employees = replaceById(state.employees, id, { status: '퇴사', leaveDate, updatedAt: ctx.now() })
-  return ok({ ...state, employees })
+  // 퇴사일 이후 기록은 지우지 않고 함께 취소한다 (2-0 리뷰 M4)
+  const at = ctx.now()
+  const later = laterRecords(state, id, leaveDate)
+  const ids = (key) => new Set(later[key].map((r) => r.id))
+  return ok({
+    ...state,
+    employees: replaceById(state.employees, id, { status: '퇴사', leaveDate, updatedAt: at }),
+    attendance: cancelIds(state.attendance, ids('attendance'), at),
+    leaves: cancelIds(state.leaves, ids('leaves'), at),
+    enrollments: cancelIds(state.enrollments, ids('enrollments'), at),
+  })
 }
 
 const matchesQuery = (emp, query) => {

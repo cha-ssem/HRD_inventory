@@ -31,3 +31,17 @@ describe('직원 CSV 일괄 등록 (EMP-05)', () => {
     expect(importEmployeesCsv(baseState(), '', makeCtx()).error).toBe(`첫 줄은 「${header}」이어야 합니다.`)
   })
 })
+
+describe('2-0 리뷰 L3 엑셀이 붙인 빈 칸', () => {
+  it('첫 줄과 각 줄 끝의 빈 칸은 무시한다', () => {
+    const state = { ...baseState(), employees: [] }
+    const text = '사번,이름,부서,직급,직무,입사일,고용형태,,\r\nT1,가나,생산,사원,조립,2024-01-02,정규직,,\r\n'
+    const result = importEmployeesCsv(state, text, makeCtx())
+    expect(result.ok).toBe(true)
+    expect(result.value).toEqual({ added: 1, errors: [] })
+  })
+  it('빈 칸이 아닌 다른 칸이 더 있으면 여전히 양식 오류다', () => {
+    const text = '사번,이름,부서,직급,직무,입사일,고용형태,메모\r\nT1,가나,생산,사원,조립,2024-01-02,정규직,x'
+    expect(importEmployeesCsv(baseState(), text, makeCtx()).ok).toBe(false)
+  })
+})

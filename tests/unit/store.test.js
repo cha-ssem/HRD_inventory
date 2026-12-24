@@ -15,27 +15,34 @@ const memoryBackend = () => {
 }
 
 describe('저장소', () => {
-  it('저장하고 다시 불러오며, 깨진 값은 무시한다', () => {
+  it('저장하고 다시 읽으며, 깨진 값은 읽을 수 없음으로 알려 준다', () => {
     const backend = memoryBackend()
     const storage = createStorage(backend)
-    expect(storage.load()).toBeNull()
-    expect(storage.save(createEmptyState())).toBe(true)
-    expect(storage.load()).toEqual(createEmptyState())
+    expect(storage.read()).toEqual({ status: 'empty', raw: null })
+    expect(storage.save(createEmptyState()).ok).toBe(true)
+    expect(storage.read()).toMatchObject({ status: 'ok', state: createEmptyState() })
     backend.setItem(STORAGE_KEY, '{broken')
-    expect(storage.load()).toBeNull()
+    expect(storage.read()).toMatchObject({ status: 'unreadable', reason: 'invalid' })
     backend.setItem(STORAGE_KEY, '{"a":1}')
-    expect(storage.load()).toBeNull()
+    expect(storage.read().status).toBe('unreadable')
     expect(storage.clear()).toBe(true)
+    expect(storage.read().status).toBe('empty')
   })
 
   it('저장소가 없거나 실패해도 멈추지 않는다', () => {
-    expect(createStorage(null).load()).toBeNull()
-    expect(createStorage(null).save({})).toBe(false)
-    expect(createStorage(null).clear()).toBe(false)
-    const broken = { getItem: () => { throw new Error('x') }, setItem: () => { throw new Error('x') }, removeItem: () => { throw new Error('x') } }
-    expect(createStorage(broken).load()).toBeNull()
-    expect(createStorage(broken).save({})).toBe(false)
-    expect(createStorage(broken).clear()).toBe(false)
+    const none = createStorage(null)
+    expect(none.read().status).toBe('empty')
+    expect(none.save({}).ok).toBe(false)
+    expect(none.clear()).toBe(false)
+    expect(none.rescue('x')).toBe(false)
+    expect(none.readRescue()).toBeNull()
+    const fail = () => { throw new Error('x') }
+    const broken = createStorage({ getItem: fail, setItem: fail, removeItem: fail })
+    expect(broken.read().status).toBe('empty')
+    expect(broken.save({}).ok).toBe(false)
+    expect(broken.clear()).toBe(false)
+    expect(broken.rescue('x')).toBe(false)
+    expect(broken.readRescue()).toBeNull()
   })
 
   it('브라우저가 아니면 저장소를 null로 준다', () => {
@@ -52,7 +59,7 @@ describe('상태 보관소', () => {
     const result = store.apply((state, ctx) => addDepartment(state, '생산', ctx))
     expect(result).toMatchObject({ ok: true, saved: true })
     expect(store.getState().departments).toHaveLength(1)
-    expect(storage.load().departments).toHaveLength(1)
+    expect(storage.read().state.departments).toHaveLength(1)
     expect(store.apply((state, ctx) => addDepartment(state, '생산', ctx)).ok).toBe(false)
     expect(listener).toHaveBeenCalledTimes(1)
     unsubscribe()

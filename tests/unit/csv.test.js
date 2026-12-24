@@ -15,3 +15,10 @@ describe('CSV', () => {
     expect(toCsv([['a', 'b,c'], ['=1+1', 3]])).toBe('\uFEFFa,"b,c"\r\n\'=1+1,3')
   })
 })
+
+describe('2-0 리뷰 L2 수식 방지 대상 문자', () => {
+  it('탭·줄바꿈(CR)으로 시작하는 값도 작은따옴표를 붙인다', () => {
+    const rows = toCsv([['\t=1+1', '\r=1+1', '보통 글자']]).replace(/^\uFEFF/, '')
+    expect(rows).toBe(`'\t=1+1,"'\r=1+1",보통 글자`)
+  })
+})

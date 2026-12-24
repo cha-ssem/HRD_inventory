@@ -1,4 +1,4 @@
-# main 브랜치에 올리면 자동 검사 후 dist/index.html을 GitHub Pages로 배포한다.
+# main 브랜치에 올리면 규칙 검사·화면 검사 후 dist/index.html을 GitHub Pages로 배포한다.
 name: Deploy to GitHub Pages
 
 on:
@@ -26,6 +26,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # 화면 검사(E2E): 화면이 깨진 채 배포되지 않도록 한다 (2-0 리뷰 M2)
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

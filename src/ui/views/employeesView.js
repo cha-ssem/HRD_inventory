@@ -9,6 +9,8 @@ import { clear, downloadText, h, readFileText, readForm } from '../dom.js'
 import { runAction, toast } from '../feedback.js'
 import { employeeFields } from './employeeForm.js'
 
+const MAX_FILE_BYTES = 1024 * 1024
+
 const filters = createViewState({ query: '', deptId: '', status: 'employed' })
 
 const STATUS_TONE = { 재직: 'ok', 휴직: 'warn', 퇴사: 'muted' }
@@ -55,7 +57,12 @@ const importPanel = (store) => {
   const fileInput = h('input', { type: 'file', accept: '.csv,text/csv', 'aria-label': '직원 CSV 파일' })
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0]
+    fileInput.value = ''
     if (!file) return
+    if (file.size > MAX_FILE_BYTES) {
+      toast('CSV 파일은 1MB까지 올릴 수 있습니다. 파일을 나눠 주세요.', 'error')
+      return
+    }
     const text = await readFileText(file)
     const result = store.apply((s, ctx) => importEmployeesCsv(s, text, ctx))
     if (!result.ok) {

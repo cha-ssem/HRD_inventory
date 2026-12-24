@@ -29,7 +29,7 @@ const escapeCell = (value) => {
   return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 
-// 엑셀이 수식으로 읽지 않도록 =, +, -, @ 로 시작하는 글자 앞에 작은따옴표를 붙인다
-const neutralize = (value) => (typeof value === 'string' && /^[=+\-@]/.test(value) ? `'${value}` : value)
+// 엑셀이 수식으로 읽지 않도록 =, +, -, @, 탭, 줄바꿈(CR)으로 시작하는 글자 앞에 작은따옴표를 붙인다
+const neutralize = (value) => (typeof value === 'string' && /^[=+\-@\t\r]/.test(value) ? `'${value}` : value)
 
 export const toCsv = (rows) => BOM + rows.map((row) => row.map((v) => escapeCell(neutralize(v))).join(',')).join('\r\n')
