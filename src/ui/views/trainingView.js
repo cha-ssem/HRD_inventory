@@ -1,0 +1,91 @@
+import { findCourse } from '../../domain/courses.js'
+import { yearOf } from '../../domain/dates.js'
+import { isEmployed } from '../../domain/employees.js'
+import { cancelEnrollment, recordEnrollments } from '../../domain/enrollments.js'
+import { mandatoryStatus } from '../../domain/mandatory.js'
+import { departmentName } from '../../domain/organization.js'
+import {
+  badge, button, createViewState, field, input, pageHeader, section, select, table, tabs,
+} from '../components.js'
+import { formatNumber, h, readForm } from '../dom.js'
+import { confirmDialog, runAction } from '../feedback.js'
+
+const view = createViewState({ year: 0 })
+
+// 부서를 바꾸면 다른 입력은 그대로 두고 직원 목록만 거른다. 「모두 선택」은 보이는 직원에게만
+const employeeChecks = (state) => {
+  const people = state.employees.filter(isEmployed)
+  const items = people.map((e) => h('label', { class: 'check', dataset: { dept: e.deptId } },
+    h('input', { type: 'checkbox', name: 'employeeIds', value: e.id, 'data-multi': '1' }), `${e.name} (${e.empNo})`))
+  const group = h('div', { class: 'checks people', role: 'group', 'aria-label': '교육 받은 직원' }, items)
+  const applyFilter = (deptId) => items.forEach((item) => { item.hidden = Boolean(deptId) && item.dataset.dept !== deptId })
+  const toggleAll = (checked) => items.filter((item) => !item.hidden).forEach((item) => { item.querySelector('input').checked = checked })
+  const deptFilter = select('dept', [['', '전체 부서'], ...state.departments.filter((d) => d.active).map((d) => [d.id, d.name])], '', {
+    onChange: (event) => applyFilter(event.target.value), 'aria-label': '직원 부서 거르기',
+  })
+  return h('div', {},
+    h('div', { class: 'actions' }, deptFilter, button('모두 선택', () => toggleAll(true), 'btn-small'), button('모두 해제', () => toggleAll(false), 'btn-small')),
+    group)
+}
+
+const recordForm = (state, store, today) => {
+  const courses = state.courses.filter((c) => c.active).map((c) => [c.id, `${c.title} (${c.hours}시간)`])
+  const form = h('form', { class: 'form', 'aria-label': '수강 기록 입력' },
+    h('div', { class: 'grid' },
+      field('교육과정', select('courseId', [['', '선택'], ...courses], '', { required: true })),
+      field('교육일', input('date', { type: 'date', value: today, required: true })),
+      field('이수 시간', input('hours', { type: 'number', min: '0', step: '0.5' }), '비우면 과정 시간'),
+      field('이수 여부', h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'completed', checked: true }), '이수')),
+      field('메모', input('note', { maxlength: 100 }))),
+    h('div', { class: 'field' }, h('span', { class: 'field-label' }, '직원 (여러 명 선택 가능)'), employeeChecks(state)),
+    h('div', { class: 'actions' }, h('button', { type: 'submit', class: 'btn btn-primary' }, '기록')))
+  form.addEventListener('submit', (event) => {
+    event.preventDefault()
+    const { dept, ...data } = readForm(form)
+    runAction(store, (s, ctx) => recordEnrollments(s, data, ctx), (count) => `${count}명의 수강 기록을 남겼습니다.`)
+  })
+  return form
+}
+
+const recordsTable = (state, store) => {
+  const byId = new Map(state.employees.map((e) => [e.id, e]))
+  const rows = state.enrollments.toSorted((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)).slice(0, 50)
+  const cancel = async (r) => {
+    if (await confirmDialog('이 수강 기록을 취소할까요? 기록은 「취소」로 남습니다.', '기록 취소')) {
+      runAction(store, (s, ctx) => cancelEnrollment(s, r.id, ctx), '취소했습니다.')
+    }
+  }
+  return table([
+    { label: '교육일', render: (r) => r.date },
+    { label: '과정', render: (r) => findCourse(state, r.courseId)?.title ?? '' },
+    { label: '직원', render: (r) => h('a', { href: `#/employee?id=${r.employeeId}` }, byId.get(r.employeeId)?.name ?? '') },
+    { label: '시간', class: 'num', render: (r) => formatNumber(r.hours) },
+    { label: '이수', render: (r) => (r.completed ? '이수' : '미이수') },
+    { label: '', render: (r) => (r.cancelled ? badge('취소', 'muted') : button('취소', () => cancel(r), 'btn-small')) },
+  ], rows, '수강 기록이 없습니다.')
+}
+
+const mandatoryPanel = (state, today, rerender) => {
+  const year = view.get().year || yearOf(today)
+  const rows = mandatoryStatus(state, year)
+  const years = [yearOf(today) - 1, yearOf(today)]
+  return h('div', {},
+    h('div', { class: 'filters' }, field('연도', select('year', years, year, { onChange: (event) => { view.set({ year: Number(event.target.value) }); rerender() } }))),
+    rows.length === 0 ? h('p', { class: 'muted' }, '법정 의무교육으로 표시한 과정이 없습니다. 교육과정에서 「법정 의무교육」을 체크해 주세요.') : null,
+    rows.map((row) => section(`${row.course.title} · 연간 ${row.course.requiredHours}시간 · 미이수 ${row.incomplete.length} / ${row.targets.length}명`,
+      table([
+        { label: '사번', render: (e) => e.empNo },
+        { label: '이름', render: (e) => h('a', { href: `#/employee?id=${e.id}` }, e.name) },
+        { label: '부서', render: (e) => departmentName(state, e.deptId) },
+      ], row.incomplete, '모두 이수했습니다.'))))
+}
+
+export const renderTraining = ({ store, state, params, today, rerender, navigate }) => {
+  const tab = params.tab === 'mandatory' ? 'mandatory' : 'record'
+  return h('div', {},
+    pageHeader('교육 이력', '집합 교육은 여러 직원을 골라 한 번에 기록합니다. 잘못 입력한 기록은 지우지 않고 취소합니다.'),
+    tabs([['record', '수강 기록'], ['mandatory', '의무교육 점검']], tab, (key) => navigate(`/training?tab=${key}`)),
+    tab === 'mandatory'
+      ? mandatoryPanel(state, today, rerender)
+      : [section('수강 기록 입력', recordForm(state, store, today)), section('최근 기록 (50건)', recordsTable(state, store))])
+}
