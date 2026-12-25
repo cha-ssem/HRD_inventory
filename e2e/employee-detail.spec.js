@@ -43,7 +43,7 @@ test('다른 탭에서 바뀌어도 펼친 양식과 입력이 남는다', async
   await page.getByRole('button', { name: '정보 수정' }).click()
   await form(page).getByLabel('직무').fill('적는 중')
   const other = await context.newPage()
-  await other.goto('/#/settings')
+  await other.goto('/#/settings?tab=org')
   await other.getByLabel('새 부서 이름').fill('새 부서')
   await other.getByRole('form', { name: '부서 추가' }).getByRole('button', { name: '추가' }).click()
   await expect(form(page).getByLabel('부서').locator('option', { hasText: '새 부서' })).toHaveCount(1)

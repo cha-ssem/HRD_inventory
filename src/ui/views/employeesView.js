@@ -88,7 +88,7 @@ export const renderEmployees = ({ store, state, params }) => {
   const folds = state.departments.length ? [addForm(state, store), importPanel(store)] : []
   return h('div', { class: 'compact' },
     pageHeader('직원 관리', '퇴사한 직원은 지우지 않고 상태로 남깁니다.', ...folds.map((f) => f.toggle)),
-    folds.length ? folds.map((f) => f.panel) : section('', h('p', {}, '먼저 ', h('a', { href: '#/settings' }, '설정'), '에서 부서를 만들어 주세요.')),
+    folds.length ? folds.map((f) => f.panel) : section('', h('p', {}, '먼저 ', h('a', { href: '#/settings?tab=org' }, '설정'), '에서 부서를 만들어 주세요.')),
     h('section', { class: 'panel' },
       h('div', { class: 'panel-tools' }, h('div', { class: 'title-count' }, h('h2', {}, '직원 목록'), count), filterBar(state, refresh)),
       listBox))

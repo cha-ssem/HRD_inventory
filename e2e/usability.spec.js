@@ -78,10 +78,11 @@ test('다른 PC의 변경을 받아도 입력 중인 내용과 커서가 그대�
   await tr.getByLabel('메모').fill('적는 중')
   const shown = await tr.locator('input[name=employeeIds]:visible').count()
 
-  await a.goto('/#/settings')
+  await a.goto('/#/settings?tab=org')
   await a.getByLabel('새 부서 이름').fill('다른 PC 부서')
   await form(a, '부서 추가').getByRole('button', { name: '추가' }).click()
   await expect(syncBar(a)).toContainText('시트와 맞춤')
+  await a.goto('/#/settings')
   await a.locator('main').getByRole('button', { name: '지금 맞추기' }).click()
   await expect(a.getByText(/시트와 맞췄습니다/).first()).toBeVisible()
   await tr.getByLabel('메모').focus()
@@ -119,7 +120,7 @@ test('한글을 조합하는 중에는 다시 그리기를 미루고, 끝나면 
   await name.fill('기')
   await name.dispatchEvent('compositionstart', { bubbles: true })
   await name.evaluate((el) => { el.dataset.mark = 'same' })
-  await other.goto('/#/settings')
+  await other.goto('/#/settings?tab=org')
   await other.getByLabel('새 부서 이름').fill('새로 생긴 부서')
   await form(other, '부서 추가').getByRole('button', { name: '추가' }).click()
   await expect(page.getByText('다른 탭에서 바뀐 내용을 불러왔습니다.')).toBeVisible()
@@ -149,7 +150,7 @@ test('점수를 적다가 다른 직원을 고르면 적던 점수가 넘어가�
 test('휴대폰에서 어느 화면도 옆으로 넘치지 않고 이름이 한 줄로 보인다', async ({ page }) => {
   await loadSample(page)
   await page.setViewportSize({ width: 375, height: 800 })
-  const paths = ['/', '/employees', '/departments', '/attendance', '/attendance?tab=leave', '/attendance?tab=monthly', '/attendance?tab=balance', '/courses', '/training', '/training?tab=mandatory', '/reviews', '/reviews?tab=results', '/reviews?tab=needs', '/reviews?tab=setup', '/reports', '/reports?tab=monthly', '/reports?tab=tenure', '/settings']
+  const paths = ['/', '/employees', '/departments', '/attendance', '/attendance?tab=leave', '/attendance?tab=monthly', '/attendance?tab=balance', '/courses', '/training', '/training?tab=mandatory', '/reviews', '/reviews?tab=results', '/reviews?tab=needs', '/reviews?tab=setup', '/reports', '/reports?tab=monthly', '/reports?tab=tenure', '/settings', '/settings?tab=org', '/settings?tab=leave']
   for (const path of paths) {
     await page.goto(`/#${path}`)
     const { over, broken } = await page.evaluate(() => ({

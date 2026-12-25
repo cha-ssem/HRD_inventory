@@ -4,7 +4,7 @@ import { loadSample } from './helpers.js'
 import { connectSheet, createFakeSheet, syncBar } from './sheetHelpers.js'
 
 const addDepartment = async (page, name) => {
-  await page.goto('/#/settings')
+  await page.goto('/#/settings?tab=org')
   await page.getByLabel('새 부서 이름').fill(name)
   await page.getByRole('form', { name: '부서 추가' }).getByRole('button', { name: '추가' }).click()
 }
@@ -39,7 +39,7 @@ test('인터넷을 끊고 입력하면 보낼 기록으로 남고, 다시 연결
   await pcA.setOffline(false)
   await expect(syncBar(a)).toContainText('시트와 맞춤', { timeout: 10_000 })
   await syncBar(b).getByRole('button', { name: '지금 맞추기' }).click()
-  await b.goto('/#/settings')
+  await b.goto('/#/settings?tab=org')
   await expect(b.getByLabel('끊긴 동안 입력한 부서 새 이름')).toBeVisible()
   await pcA.close()
   await pcB.close()

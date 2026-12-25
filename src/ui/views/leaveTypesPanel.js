@@ -39,9 +39,8 @@ export const leaveTypesPanel = (state, store) => section('휴가 종류',
   h('p', { class: 'muted' }, '연차 차감 여부와 단위는 추가한 뒤 바꿀 수 없습니다 (지난 연차 잔여가 달라지지 않도록). 쓰지 않는 종류는 사용 중지하면 입력 목록에서 빠지고, 지난 기록은 그대로 남습니다.'),
   addForm(store),
   table([
-    { label: '종류', render: (t) => renameForm(store, t) },
+    { label: '종류', render: (t) => h('div', { class: 'name-cell' }, renameForm(store, t), isActiveLeaveType(t) ? null : badge('사용 중지', 'muted')) },
     { label: '연차 차감', render: (t) => (t.deductsAnnual ? '차감' : '') },
     { label: '단위', render: (t) => (t.unit === 'half' ? '0.5일' : '하루') },
-    { label: '상태', render: (t) => (isActiveLeaveType(t) ? '사용' : badge('사용 중지', 'muted')) },
     { label: '', render: (t) => toggle(store, t) },
   ], state.leaveTypes))

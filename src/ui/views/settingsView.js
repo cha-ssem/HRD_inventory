@@ -6,7 +6,7 @@ import {
   addDepartment, addRank, removeRank, renameDepartment, setDepartmentActive,
 } from '../../domain/organization.js'
 import {
-  badge, button, field, input, pageHeader, section, table,
+  badge, button, field, input, section, table, tabs,
 } from '../components.js'
 import { downloadText, h, readFileText, readForm } from '../dom.js'
 import { confirmDialog, runAction, toast } from '../feedback.js'
@@ -28,8 +28,7 @@ const inlineForm = (label, name, onSubmit, { buttonLabel = '추가', inputLabel,
 const deptPanel = (state, store) => section('부서',
   inlineForm('부서 추가', 'name', (name) => runAction(store, (s, ctx) => addDepartment(s, name, ctx), '부서를 추가했습니다.'), { placeholder: '새 부서 이름', inputLabel: '새 부서 이름' }),
   table([
-    { label: '부서 이름', render: (d) => inlineForm(`${d.name} 이름 바꾸기`, 'rename', (name) => runAction(store, (s, ctx) => renameDepartment(s, d.id, name, ctx), '이름을 바꿨습니다.'), { value: d.name, buttonLabel: '이름 저장', inputLabel: `${d.name} 새 이름` }) },
-    { label: '상태', render: (d) => (d.active ? '사용' : badge('사용 중지', 'muted')) },
+    { label: '부서 이름', render: (d) => h('div', { class: 'name-cell' }, inlineForm(`${d.name} 이름 바꾸기`, 'rename', (name) => runAction(store, (s, ctx) => renameDepartment(s, d.id, name, ctx), '이름을 바꿨습니다.'), { value: d.name, buttonLabel: '이름 저장', inputLabel: `${d.name} 새 이름` }), d.active ? null : badge('사용 중지', 'muted')) },
     { label: '', render: (d) => button(d.active ? '사용 중지' : '다시 사용', () => runAction(store, (s, ctx) => setDepartmentActive(s, d.id, !d.active, ctx), '바꿨습니다.'), 'btn-small') },
   ], state.departments, '부서가 없습니다.'))
 
@@ -89,11 +88,20 @@ const dataPanel = (store, today, connected) => {
         button('전체 초기화', () => replaceAll(store, '모든 데이터를 지울까요? 먼저 백업을 내려받아 두세요.', createEmptyState(), '초기화했습니다.'), 'btn-danger'))))
 }
 
-export const renderSettings = ({ store, state, today, sync }) => h('div', {},
-  pageHeader('설정', '시트 연결, 부서·직급, 연차 규칙, 백업을 관리합니다.'),
-  conflictPanel(sync, state),
-  syncPanel(sync, store, today),
-  dataPanel(store, today, Boolean(sync?.getStatus().connected)),
-  h('div', { class: 'two-col' }, deptPanel(state, store), rankPanel(state, store)),
-  rulePanel(state, store),
-  leaveTypesPanel(state, store))
+const tabItems = (conflicts) => [
+  ['data', conflicts ? `시트·데이터 (겹침 ${conflicts}건)` : '시트·데이터'], ['org', '부서·직급'], ['leave', '휴가 규칙'],
+]
+
+export const renderSettings = ({ store, state, params, today, sync, navigate }) => {
+  const status = sync?.getStatus()
+  const items = tabItems(status?.conflicts.length ?? 0)
+  const tab = items.some(([key]) => key === params.tab) ? params.tab : 'data'
+  const panels = {
+    data: () => [conflictPanel(sync, state), h('div', { class: 'two-col settings-data' }, syncPanel(sync, store, today), dataPanel(store, today, Boolean(status?.connected)))],
+    org: () => h('div', { class: 'two-col settings-org' }, deptPanel(state, store), rankPanel(state, store)),
+    leave: () => h('div', { class: 'two-col settings-leave' }, rulePanel(state, store), leaveTypesPanel(state, store)),
+  }
+  return h('div', { class: 'compact' },
+    h('div', { class: 'page-head with-tabs' }, h('h1', {}, '설정'), tabs(items, tab, (key) => navigate(`/settings?tab=${key}`))),
+    panels[tab]())
+}

@@ -54,7 +54,7 @@ test('집합 교육을 기록하면 직원 상세 교육 이력에 나오고, �
 })
 
 test('휴가를 입력하면 연차 잔여가 줄고, 취소하면 돌아온다', async ({ page }) => {
-  await page.goto('/#/settings')
+  await page.goto('/#/settings?tab=org')
   await page.getByLabel('새 부서 이름').fill('생산')
   await page.getByRole('form', { name: '부서 추가' }).getByRole('button', { name: '추가' }).click()
   await page.goto('/#/employees')
@@ -108,7 +108,7 @@ test('새로고침해도 기록이 남고, 의무교육 카드는 미이수 목�
 })
 
 test('휴가 종류를 추가하면 휴가 입력 목록에 나오고, 사용 중지하면 빠진다', async ({ page }) => {
-  await page.goto('/#/settings')
+  await page.goto('/#/settings?tab=leave')
   const add = page.getByRole('form', { name: '휴가 종류 추가' })
   await add.getByLabel('이름').fill('출산휴가')
   await add.getByRole('button', { name: '추가' }).click()
@@ -116,7 +116,7 @@ test('휴가 종류를 추가하면 휴가 입력 목록에 나오고, 사용 �
   await page.goto('/#/attendance?tab=leave')
   const kind = page.getByRole('form', { name: '휴가 입력' }).getByLabel('종류')
   await expect(kind.locator('option', { hasText: '출산휴가' })).toHaveCount(1)
-  await page.goto('/#/settings')
+  await page.goto('/#/settings?tab=leave')
   await page.locator('tr', { has: page.getByLabel('출산휴가 새 이름') }).getByRole('button', { name: '사용 중지' }).click()
   await page.goto('/#/attendance?tab=leave')
   await expect(kind.locator('option', { hasText: '출산휴가' })).toHaveCount(0)

@@ -1,4 +1,4 @@
-/* 대시보드, 부서 현황, 직원 관리, 직원 상세, 근태·휴가, 교육과정, 교육 이력, 역량 평가: PC(1280×800)에서 스크롤 없이 모두 보이게 촘촘히 놓는다 */
+/* 대시보드, 부서 현황, 직원 관리, 직원 상세, 근태·휴가, 교육과정, 교육 이력, 역량 평가, 설정: PC(1280×800)에서 스크롤 없이 모두 보이게 촘촘히 놓는다 */
 .page:has(.compact) { padding-top: 14px; padding-bottom: 16px; }
 .compact .page-head { margin-bottom: 10px; }
 .compact .page-head > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
@@ -135,6 +135,27 @@
 @media (min-width: 861px) {
   .compact .score-table th:first-child { width: 34%; }
   .compact .score-table th:nth-child(2) { width: 90px; }
+}
+
+/* 설정 */
+.settings-data, .settings-org, .settings-leave { align-items: start; }
+.settings-data .panel p, .settings-leave .panel p { margin: 0 0 10px; }
+.settings-data .form .grid { grid-template-columns: minmax(0, 1fr); }
+.settings-leave .form .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.settings-leave .form .grid .field:first-child { grid-column: 1 / -1; }
+.settings-leave .form .grid input:not([type=checkbox]) { width: 100%; min-width: 0; }
+.compact .inline-form { margin: 0 0 8px; align-items: center; }
+.compact .inline-form:has(.field) { align-items: flex-end; }
+.inline-form:has(.field) > .check { padding-bottom: 7px; }
+.inline-form:has(.field) > .btn { margin-bottom: 4px; }
+.name-cell { display: flex; align-items: center; gap: 8px; }
+.compact .name-cell .inline-form { flex-wrap: nowrap; margin: 0; }
+.name-cell input { width: 150px; }
+.compact td:has(.name-cell), .compact tr:has(.name-cell) td { padding-block: 3px; vertical-align: middle; }
+.compact tr:has(.name-cell) :is(.btn, .badge) { white-space: nowrap; }
+@media (min-width: 861px) {
+  .settings-leave { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .name-cell input { width: 190px; }
 }
 
 /* 휴가: 그래프와 명단을 나란히 */

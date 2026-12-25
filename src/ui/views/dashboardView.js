@@ -7,7 +7,7 @@ const emptyGuide = () =>
   section('처음 시작하기',
     h('p', {}, '아직 등록된 직원이 없습니다.'),
     h('ol', { class: 'steps' },
-      h('li', {}, h('a', { href: '#/settings' }, '설정'), '에서 부서를 만들거나 샘플 데이터를 불러옵니다.'),
+      h('li', {}, '설정에서 ', h('a', { href: '#/settings?tab=org' }, '부서를 만들거나'), ' ', h('a', { href: '#/settings' }, '샘플 데이터를 불러옵니다'), '.'),
       h('li', {}, h('a', { href: '#/employees' }, '직원 관리'), '에서 직원을 등록하거나 CSV로 한꺼번에 등록합니다.'),
       h('li', {}, h('a', { href: '#/courses' }, '교육과정'), '에 법정 의무교육과 직무 교육을 등록합니다.')))
 

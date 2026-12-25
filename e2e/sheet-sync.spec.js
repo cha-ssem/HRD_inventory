@@ -31,11 +31,12 @@ test('PC 두 대가 같은 시트에 연결하면 같은 숫자를 보고, 한�
   await expect(b.getByText(/시트와 맞췄습니다. 받음 \d+건 · 보냄 0건/)).toBeVisible()
   expect(await dashboardNumbers(b)).toEqual(await dashboardNumbers(a))
 
-  await a.goto('/#/settings')
+  await a.goto('/#/settings?tab=org')
   await a.getByLabel('새 부서 이름').fill('A PC에서 추가')
   await a.getByRole('form', { name: '부서 추가' }).getByRole('button', { name: '추가' }).click()
   await syncNow(a)
   await syncNow(b)
+  await b.goto('/#/settings?tab=org')
   await expect(b.getByLabel('A PC에서 추가 새 이름')).toBeVisible()
   await pcA.close()
   await pcB.close()
@@ -53,7 +54,7 @@ test('시트와 이 PC에 모두 데이터가 있으면 고르게 하고, [시�
   await connect(a)
   await expect(a.getByText(/시트와 맞췄습니다/).first()).toBeVisible()
 
-  await b.goto('/#/settings')
+  await b.goto('/#/settings?tab=org')
   await b.getByLabel('새 부서 이름').fill('B PC 부서')
   await b.getByRole('form', { name: '부서 추가' }).getByRole('button', { name: '추가' }).click()
   await connect(b)

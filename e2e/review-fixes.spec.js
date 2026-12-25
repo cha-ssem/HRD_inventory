@@ -21,8 +21,8 @@ test('H1 저장 데이터가 깨져 있으면 덮어쓰지 않고 복구 화면�
 test('H2 두 탭에서 입력해도 서로의 입력을 지우지 않는다', async ({ context }) => {
   const a = await context.newPage()
   const b = await context.newPage()
-  await a.goto('/#/settings')
-  await b.goto('/#/settings')
+  await a.goto('/#/settings?tab=org')
+  await b.goto('/#/settings?tab=org')
   await b.getByLabel('새 부서 이름').fill('B탭 부서')
   await b.getByRole('form', { name: '부서 추가' }).getByRole('button', { name: '추가' }).click()
   await expect(a.getByText('다른 탭에서 바뀐 내용을 불러왔습니다.')).toBeVisible()

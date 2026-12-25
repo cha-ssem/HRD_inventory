@@ -5,7 +5,7 @@ import { stat } from './helpers.js'
 const DEPTS = ['생산', '품질', '설비', '구매·자재', '경영지원']
 
 const setupDepartments = async (page) => {
-  await page.goto('/#/settings')
+  await page.goto('/#/settings?tab=org')
   for (const name of DEPTS) {
     await page.getByLabel('새 부서 이름').fill(name)
     await page.getByRole('form', { name: '부서 추가' }).getByRole('button', { name: '추가' }).click()

@@ -45,6 +45,9 @@ test('두 PC가 같은 직원을 고치면 뒤에 맞춘 PC에 안내하고, 고
   // 안내: 알림, 상태 줄, 설정의 비교 표
   await expect(b.getByText(/다른 PC에서 먼저 고친 기록과 겹친 것이 1건 있습니다/)).toBeVisible()
   await expect(syncBar(b)).toContainText('다른 PC와 겹친 기록 1건')
+  await b.goto('/#/settings?tab=leave')
+  await expect(b.getByRole('tab', { name: '시트·데이터 (겹침 1건)' })).toBeVisible()
+  await b.goto('/#/settings')
   const card = b.getByRole('article')
   await expect(card).toContainText('직원 ·')
   const row = card.getByRole('row', { name: /직무/ })
