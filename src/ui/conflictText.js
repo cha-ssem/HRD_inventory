@@ -7,7 +7,7 @@ export const TABLE_LABELS = {
 const FIELD_LABELS = {
   empNo: '사번', name: '이름', deptId: '부서', rank: '직급', job: '직무', hireDate: '입사일', employmentType: '고용 형태',
   status: '상태', leaveDate: '퇴사일', active: '사용', title: '과정명', category: '분류', method: '방식', hours: '시간',
-  mandatory: '의무교육', requiredHours: '연간 필요 시간', targetDeptIds: '대상 부서', employeeId: '직원', courseId: '교육과정',
+  mandatory: '의무교육', requiredHours: '연간 필요 시간', targetDeptIds: '대상 부서', competencyIds: '키우는 역량', employeeId: '직원', courseId: '교육과정',
   date: '날짜', completed: '이수', note: '메모', cancelled: '취소', type: '종류', leaveTypeId: '휴가 종류', startDate: '시작일',
   endDate: '종료일', days: '일수', unit: '단위', deductsAnnual: '연차 차감', scaleMax: '평가 척도', cycleId: '평가 회차',
   competencyId: '역량', score: '점수', comment: '의견', ranks: '직급 목록', annualLeaveRule: '연차 규칙',
@@ -28,6 +28,7 @@ const ruleText = (rule) =>
 const REFERENCES = {
   deptId: (state, v) => nameIn(state.departments, v),
   targetDeptIds: (state, v) => (v.length ? v.map((id) => nameIn(state.departments, id)).join(', ') : '전체'),
+  competencyIds: (state, v) => v.map((id) => nameIn(state.competencies, id)).join(', ') || '(없음)',
   employeeId: employeeName,
   courseId: (state, v) => nameIn(state.courses, v, 'title'),
   leaveTypeId: (state, v) => nameIn(state.leaveTypes, v),

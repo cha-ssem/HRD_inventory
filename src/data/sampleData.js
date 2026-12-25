@@ -1,5 +1,5 @@
 import { recordAttendance } from '../domain/attendance.js'
-import { addCourse } from '../domain/courses.js'
+import { addCourse, updateCourse } from '../domain/courses.js'
 import { addDays, addYears, mondayOf, weekdaysBetween, yearOf } from '../domain/dates.js'
 import { createEmptyState } from '../domain/defaults.js'
 import { addEmployee, retireEmployee, updateEmployee } from '../domain/employees.js'
@@ -8,7 +8,7 @@ import { recordLeave } from '../domain/leave.js'
 import { addDepartment } from '../domain/organization.js'
 import { addCompetency, addCycle, closeCycle, competenciesFor, saveScore } from '../domain/reviews.js'
 import {
-  ATTENDANCE_SAMPLE_TYPES, FAMILY_NAMES, GIVEN_NAMES, SAMPLE_COMPETENCIES, SAMPLE_COURSES, SAMPLE_DEPARTMENTS, SAMPLE_UPCOMING_LEAVES,
+  ATTENDANCE_SAMPLE_TYPES, FAMILY_NAMES, GIVEN_NAMES, SAMPLE_COMPETENCIES, SAMPLE_COURSE_COMPETENCIES, SAMPLE_COURSES, SAMPLE_DEPARTMENTS, SAMPLE_UPCOMING_LEAVES,
 } from './sampleCatalog.js'
 
 // 항상 같은 샘플이 나오도록 씨앗값을 고정한 난수
@@ -130,6 +130,12 @@ const buildReviews = (state, today, rand, ctx) => {
   return scoreAll(closed, h2.id, people.slice(0, 12), rand, ctx)
 }
 
+const linkCourses = (state, ctx) => state.courses.reduce((s, course) => {
+  const names = SAMPLE_COURSE_COMPETENCIES[course.title] ?? []
+  const competencyIds = s.competencies.filter((c) => names.includes(c.name)).map((c) => c.id)
+  return competencyIds.length ? must(updateCourse(s, course.id, { ...course, competencyIds }, ctx)) : s
+}, state)
+
 export const buildSampleState = (today) => {
   const ctx = sampleCtx(today)
   const rand = seeded(20261224)
@@ -141,6 +147,7 @@ export const buildSampleState = (today) => {
     (s) => buildAttendance(s, today, rand, ctx),
     (s) => buildLeaves(s, today, rand, ctx),
     (s) => buildReviews(s, today, rand, ctx),
+    (s) => linkCourses(s, ctx),
   ]
   return steps.reduce((s, stepFn) => stepFn(s), withDepts)
 }

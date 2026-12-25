@@ -8,12 +8,14 @@ const num = (v) => typeof v === 'number' && Number.isFinite(v)
 const date = (v) => isValidDate(v)
 const bool = (v) => typeof v === 'boolean'
 const list = (v) => Array.isArray(v)
+// 나중에 생긴 항목: 없어도 되지만 있으면 목록이어야 한다
+const listIfAny = (v) => v === undefined || Array.isArray(v)
 
 // [목록 키, 이름, [필드, 이름, 검사]...]
 const LISTS = [
   ['departments', '부서', [['id', '번호', text], ['name', '이름', text], ['active', '사용 여부', bool]]],
   ['employees', '직원', [['id', '번호', text], ['empNo', '사번', text], ['name', '이름', text], ['deptId', '부서', anyText], ['rank', '직급', anyText], ['hireDate', '입사일', date], ['status', '상태', text]]],
-  ['courses', '교육과정', [['id', '번호', text], ['title', '과정명', text], ['hours', '시간', num], ['targetDeptIds', '대상 부서', list]]],
+  ['courses', '교육과정', [['id', '번호', text], ['title', '과정명', text], ['hours', '시간', num], ['targetDeptIds', '대상 부서', list], ['competencyIds', '키우는 역량', listIfAny]]],
   ['enrollments', '수강 기록', [['id', '번호', text], ['employeeId', '직원', text], ['courseId', '과정', text], ['date', '교육일', date], ['hours', '시간', num]]],
   ['attendance', '근태', [['id', '번호', text], ['employeeId', '직원', text], ['date', '날짜', date], ['type', '구분', text]]],
   ['leaves', '휴가', [['id', '번호', text], ['employeeId', '직원', text], ['leaveTypeId', '종류', text], ['startDate', '시작일', date], ['endDate', '종료일', date], ['days', '일수', num]]],

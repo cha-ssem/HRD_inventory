@@ -1,4 +1,4 @@
-import { addCourse, COURSE_CATEGORIES, COURSE_METHODS, updateCourse } from '../../domain/courses.js'
+import { addCourse, competencyIdsOf, COURSE_CATEGORIES, COURSE_METHODS, updateCourse } from '../../domain/courses.js'
 import {
   badge, button, createViewState, field, input, pageHeader, section, select, table,
 } from '../components.js'
@@ -11,6 +11,15 @@ const deptChecks = (state, selected) =>
   h('div', { class: 'checks', role: 'group', 'aria-label': '대상 부서' },
     state.departments.filter((d) => d.active).map((d) =>
       h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'targetDeptIds', value: d.id, 'data-multi': '1', checked: selected.includes(d.id) }), d.name)))
+
+// 사용 중인 역량과, 이미 연결해 둔 역량(사용 중지했어도)을 보여 준다
+const competencyChecks = (state, selected) => {
+  const shown = state.competencies.filter((c) => c.active || selected.includes(c.id))
+  if (!shown.length) return h('p', { class: 'muted' }, '키우는 역량: 역량 평가 화면에서 역량 항목을 먼저 등록하면 고를 수 있습니다.')
+  return field('키우는 역량', h('div', { class: 'checks', role: 'group', 'aria-label': '키우는 역량' },
+    shown.map((c) => h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'competencyIds', value: c.id, 'data-multi': '1', checked: selected.includes(c.id) }), c.name))),
+  '고르면 역량 평가의 「교육 추천」에 나옵니다. 비워 두어도 됩니다.')
+}
 
 // preset: 수료증 화면의 「새 과정으로 등록」에서 넘어온 과정명·시간 (Step 2-4)
 const courseForm = (state, store, course, rerender, preset) => {
@@ -25,6 +34,7 @@ const courseForm = (state, store, course, rerender, preset) => {
       field('연간 필요 시간', input('requiredHours', { type: 'number', min: '0', step: '0.5', value: c.requiredHours || '' }), '의무교육만'),
       course ? field('사용', h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'active', checked: c.active }), '사용 중')) : null),
     field('대상 부서', deptChecks(state, c.targetDeptIds), '아무것도 고르지 않으면 전체 직원'),
+    competencyChecks(state, competencyIdsOf(c)),
     h('div', { class: 'actions' },
       course ? button('취소', () => { editing.set({ id: '' }); rerender() }) : null,
       h('button', { type: 'submit', class: 'btn btn-primary' }, course ? '저장' : '등록')))
@@ -59,6 +69,7 @@ export const renderCourses = ({ store, state, params, rerender }) => {
       { label: '시간', class: 'num', render: (c) => c.hours },
       { label: '의무 (연간)', render: (c) => (c.mandatory ? `${c.requiredHours}시간` : '') },
       { label: '대상', render: (c) => targetText(state, c) },
+      { label: '키우는 역량', render: (c) => competencyIdsOf(c).map((id) => state.competencies.find((k) => k.id === id)?.name).filter(Boolean).join(', ') },
       { label: '상태', render: (c) => (c.active ? '사용' : badge('사용 중지', 'muted')) },
       { label: '', render: (c) => button('수정', () => { editing.set({ id: c.id }); rerender() }, 'btn-small') },
     ], state.courses, '등록된 과정이 없습니다.')))

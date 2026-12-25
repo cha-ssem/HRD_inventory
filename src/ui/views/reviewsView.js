@@ -8,10 +8,11 @@ import { formatNumber, h } from '../dom.js'
 import { runAction } from '../feedback.js'
 import { revisionForm } from './reviewRevision.js'
 import { reviewSetupPanel } from './reviewSetup.js'
+import { trainingNeedsPanel } from './trainingNeedsView.js'
 
 const view = createViewState({ cycleId: '', employeeId: '' })
 
-const TABS = [['score', '점수 입력'], ['results', '회차 결과'], ['setup', '역량 항목·회차']]
+const TABS = [['score', '점수 입력'], ['results', '회차 결과'], ['needs', '교육 추천'], ['setup', '역량 항목·회차']]
 
 // 회차를 아직 고르지 않았으면 가장 최근 회차를 보여 준다
 const currentCycleId = (state) => view.get().cycleId || state.cycles.at(-1)?.id || ''
@@ -75,6 +76,7 @@ export const renderReviews = ({ store, state, params, rerender, navigate }) => {
   const panels = {
     score: () => scorePanel(state, store, rerender),
     results: () => resultsPanel(state, rerender),
+    needs: () => trainingNeedsPanel(state),
     setup: () => reviewSetupPanel(state, store, rerender),
   }
   return h('div', {},
