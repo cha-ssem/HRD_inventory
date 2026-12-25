@@ -150,7 +150,7 @@ test('점수를 적다가 다른 직원을 고르면 적던 점수가 넘어가�
 test('휴대폰에서 어느 화면도 옆으로 넘치지 않고 이름이 한 줄로 보인다', async ({ page }) => {
   await loadSample(page)
   await page.setViewportSize({ width: 375, height: 800 })
-  const paths = ['/', '/employees', '/departments', '/attendance', '/attendance?tab=leave', '/attendance?tab=monthly', '/attendance?tab=balance', '/courses', '/training', '/training?tab=mandatory', '/reviews', '/reviews?tab=results', '/reviews?tab=needs', '/reviews?tab=setup', '/reports', '/reports?tab=monthly', '/reports?tab=tenure', '/settings', '/settings?tab=org', '/settings?tab=leave']
+  const paths = ['/', '/employees', '/departments', '/attendance', '/attendance?tab=leave', '/attendance?tab=monthly', '/attendance?tab=balance', '/courses', '/training', '/training?tab=mandatory', '/reviews', '/reviews?tab=results', '/reviews?tab=needs', '/reviews?tab=compare', '/reviews?tab=setup', '/reports', '/reports?tab=monthly', '/reports?tab=tenure', '/settings', '/settings?tab=org', '/settings?tab=leave']
   for (const path of paths) {
     await page.goto(`/#${path}`)
     const { over, broken } = await page.evaluate(() => ({

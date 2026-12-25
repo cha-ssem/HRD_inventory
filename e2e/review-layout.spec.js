@@ -15,8 +15,8 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
 })
 
-test('네 탭이 PC(1280×800)에서 스크롤 없이 보인다', async ({ page }) => {
-  for (const [tab, label] of [['score', '점수 입력'], ['results', '회차 결과'], ['needs', '교육 추천'], ['setup', '역량 항목·회차']]) {
+test('다섯 탭이 PC(1280×800)에서 스크롤 없이 보인다', async ({ page }) => {
+  for (const [tab, label] of [['score', '점수 입력'], ['results', '회차 결과'], ['needs', '교육 추천'], ['compare', '전후 비교'], ['setup', '역량 항목·회차']]) {
     await openTab(page, tab, label)
     expect({ tab, fits: await height(page) <= 800 }).toEqual({ tab, fits: true })
   }

@@ -118,15 +118,29 @@ const scoreAll = (state, cycleId, people, rand, ctx) => people.reduce((s, emp) =
     return must(saveScore(acc, { cycleId, employeeId: emp.id, competencyId: comp.id, score, comment: '' }, ctx))
   }, s), state)
 
+// 전후 비교를 볼 수 있게 지난해 하반기 회차를 더한다. 상반기 점수에서 조금씩만 다르게 하고,
+// 난수를 따로 써서 다른 샘플 값은 바뀌지 않는다
+const PAST_SHIFT = [-1, -1, 0, 0, 1]
+const scorePast = (state, pastId, nextId, hiredBefore, ctx) => {
+  const rand = seeded(20251231)
+  const joined = new Set(state.employees.filter((e) => e.hireDate < hiredBefore).map((e) => e.id))
+  return state.reviews.filter((r) => r.cycleId === nextId && joined.has(r.employeeId)).reduce((s, r) => {
+    const score = Math.min(5, Math.max(1, r.score + PAST_SHIFT[Math.floor(rand() * PAST_SHIFT.length)]))
+    return must(saveScore(s, { cycleId: pastId, employeeId: r.employeeId, competencyId: r.competencyId, score: String(score), comment: '' }, ctx))
+  }, state)
+}
+
 const buildReviews = (state, today, rand, ctx) => {
   const year = yearOf(today)
   const withComps = SAMPLE_COMPETENCIES.reduce((s, c) => must(addCompetency(s, { ...c, scaleMax: '5' }, ctx)), state)
-  const first = addCycle(withComps, { name: `${year} 상반기`, startDate: `${year}-06-01`, endDate: `${year}-06-30` }, ctx)
+  const past = addCycle(withComps, { name: `${year - 1} 하반기`, startDate: `${year - 1}-12-01`, endDate: `${year - 1}-12-31` }, ctx)
+  const first = addCycle(must(past), { name: `${year} 상반기`, startDate: `${year}-06-01`, endDate: `${year}-06-30` }, ctx)
   const second = addCycle(must(first), { name: `${year} 하반기`, startDate: `${year}-12-01`, endDate: `${year}-12-31` }, ctx)
-  const [h1, h2] = second.state.cycles
+  const [h0, h1, h2] = second.state.cycles
   const people = second.state.employees.filter((e) => e.status !== '퇴사' && e.hireDate < `${year}-06-01`)
   const scored = scoreAll(second.state, h1.id, people, rand, ctx)
-  const closed = must(closeCycle(scored, h1.id, ctx))
+  const withPast = must(closeCycle(scorePast(scored, h0.id, h1.id, h0.startDate, ctx), h0.id, ctx))
+  const closed = must(closeCycle(withPast, h1.id, ctx))
   return scoreAll(closed, h2.id, people.slice(0, 12), rand, ctx)
 }
 

@@ -7,11 +7,12 @@ import { formatNumber, h } from '../dom.js'
 import { splitTable } from '../splitTable.js'
 import { reviewSetupPanel } from './reviewSetup.js'
 import { scorePanel } from './scoreEntry.js'
+import { trainingComparisonPanel } from './trainingComparisonView.js'
 import { trainingNeedsPanel } from './trainingNeedsView.js'
 
 const view = createViewState({ cycleId: '', deptId: '', employeeId: '' })
 
-const TABS = [['score', '점수 입력'], ['results', '회차 결과'], ['needs', '교육 추천'], ['setup', '역량 항목·회차']]
+const TABS = [['score', '점수 입력'], ['results', '회차 결과'], ['needs', '교육 추천'], ['compare', '전후 비교'], ['setup', '역량 항목·회차']]
 
 // 회차를 아직 고르지 않았으면 가장 최근 회차를 보여 준다
 const currentCycleId = (state) => view.get().cycleId || state.cycles.at(-1)?.id || ''
@@ -39,6 +40,7 @@ export const renderReviews = ({ store, state, params, rerender, navigate }) => {
     score: () => scorePanel({ state, store, view, rerender }, currentCycleId(state)),
     results: () => resultsPanel(state, rerender),
     needs: () => trainingNeedsPanel(state, rerender),
+    compare: () => trainingComparisonPanel(state, rerender),
     setup: () => reviewSetupPanel(state, store, rerender),
   }
   return h('div', { class: 'compact' },

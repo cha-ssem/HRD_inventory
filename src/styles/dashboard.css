@@ -158,6 +158,11 @@
   .name-cell input { width: 190px; }
 }
 
+/* 전후 비교 */
+.compact .compare-notes { margin-top: 10px; padding-left: 18px; list-style: disc; font-size: 0.93rem; }
+.compare-panel td strong { white-space: nowrap; }
+.compare-panel td:nth-child(4) { min-width: 130px; }
+
 /* 휴가: 그래프와 명단을 나란히 */
 .leave-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px 32px; }
 .leave-split p { margin: 0 0 6px; }
@@ -185,6 +190,9 @@
   .compact .page-head { flex-wrap: wrap; }
   .compact .stats { gap: 8px; }
   .compact .stat { flex-direction: column; gap: 0; padding: 8px 12px; }
+  .compare-panel .group-count { display: block; }
+  .compare-panel td:nth-child(2), .compare-panel td:nth-child(3) { white-space: nowrap; }
+  .compact .compare-panel th, .compact .compare-panel td { padding-inline: 5px; }
   .leave-split { grid-template-columns: minmax(0, 1fr); }
   .week-people { padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--line); }
   .course-progress { grid-template-columns: minmax(0, 1fr) max-content; gap: 4px 12px; }

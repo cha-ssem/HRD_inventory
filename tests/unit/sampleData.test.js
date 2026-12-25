@@ -14,7 +14,7 @@ describe('샘플 데이터 (DATA-02)', () => {
     expect(state.courses).toHaveLength(12)
     expect(state.courses.filter((c) => c.mandatory)).toHaveLength(4)
     expect(state.competencies).toHaveLength(6)
-    expect(state.cycles.map((c) => c.status)).toEqual(['확정', '진행'])
+    expect(state.cycles.map((c) => c.status)).toEqual(['확정', '확정', '진행'])
   })
 
   it('대시보드에 보여 줄 값이 고르게 들어 있다', () => {
