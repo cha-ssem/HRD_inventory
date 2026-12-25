@@ -1,37 +1,49 @@
-/* 대시보드: PC(1280×800)에서 스크롤 없이 모두 보이게 촘촘히 놓는다 */
-.page:has(.dashboard) { padding-top: 14px; padding-bottom: 16px; }
-.dashboard .page-head { margin-bottom: 10px; }
-.dashboard .page-head > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
-.dashboard .page-head p { margin: 0; }
-.dashboard .stats, .dashboard .two-col, .dashboard .panel { margin-bottom: 12px; }
-.dashboard .two-col { gap: 12px; }
-.dashboard .two-col > .panel { margin-bottom: 0; }
-.dashboard > .panel { margin-bottom: 0; }
-.dashboard .panel { padding: 14px 18px; }
-.dashboard .panel h2 { margin-bottom: 8px; }
-.dashboard .panel h3 { margin: 0 0 6px; font-size: 0.95rem; }
-.dashboard ul { margin: 0; padding: 0; list-style: none; }
+/* 대시보드와 부서 현황: PC(1280×800)에서 스크롤 없이 모두 보이게 촘촘히 놓는다 */
+.page:has(.compact) { padding-top: 14px; padding-bottom: 16px; }
+.compact .page-head { margin-bottom: 10px; }
+.compact .page-head > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.compact .page-head p { margin: 0; }
+.compact .stats, .compact .two-col, .compact .panel { margin-bottom: 12px; }
+.compact .two-col { gap: 12px; }
+.compact .two-col > .panel { margin-bottom: 0; }
+.compact > .panel { margin-bottom: 0; }
+.compact .panel { padding: 14px 18px; }
+.compact .panel h2 { margin-bottom: 8px; }
+.compact .panel h3 { margin: 0 0 6px; font-size: 0.95rem; }
+.compact ul { margin: 0; padding: 0; list-style: none; }
 
 /* 숫자 카드: 이름과 숫자를 한 줄에 */
-.dashboard .stat { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px; padding: 9px 14px; }
-.dashboard .stat-value { font-size: 1.35rem; white-space: nowrap; }
+.compact .stat { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px; padding: 9px 14px; }
+.compact .stat-value { font-size: 1.35rem; white-space: nowrap; }
 
 /* 남은 의무교육 */
-.course-progress { display: grid; grid-template-columns: minmax(0, 13rem) minmax(60px, 1fr) 7rem; align-items: center; gap: 12px; padding: 6px 0; }
+.course-progress { display: grid; grid-template-columns: minmax(0, 13rem) minmax(60px, 1fr) 7rem; align-items: center; gap: 0 12px; padding: 6px 0; }
 .course-track { height: 10px; border-radius: 5px; background: #e3e9f5; overflow: hidden; }
 .course-fill { display: block; height: 100%; background: var(--blue); }
 .course-count { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.course-note { grid-column: 1 / -1; color: var(--muted); font-size: 0.88rem; }
 .course-progress.urgent .course-count { color: var(--warn); font-weight: 600; }
 
-.dashboard .table-wrap th, .dashboard .table-wrap td { padding: 5px 10px; }
+.compact .table-wrap th, .compact .table-wrap td { padding: 5px 10px; }
 .trend-alert { color: var(--warn); font-weight: 700; }
+
+/* 부서 상세 */
+.compact .page-head .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.inline-field { display: inline-flex; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 600; }
+.inline-field select { font-size: 1rem; font-weight: 400; }
+@media (min-width: 861px) {
+  .compact .page-head { align-items: center; }
+  .dept-main { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+}
+
+.compact .dept-main th, .compact .dept-main td { padding-block: 3px; }
 
 /* 휴가: 그래프와 명단을 나란히 */
 .leave-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px 32px; }
 .leave-split p { margin: 0 0 6px; }
 .week-people { padding-left: 24px; border-left: 1px solid var(--line); }
-.week-people li { padding: 2px 0; }
-.leave-date { display: inline-block; min-width: 92px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.compact .date-list li, .week-people li { padding: 2px 0; }
+.date-cell { display: inline-block; min-width: 92px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .week-chart { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; }
 .week-bar { display: flex; flex-direction: column; padding: 4px 0; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer; }
 .week-bar:hover { background: var(--bg); }
@@ -44,8 +56,9 @@
 .week-label { padding-top: 4px; color: var(--muted); font-size: 0.8rem; text-align: center; white-space: nowrap; }
 
 @media (max-width: 860px) {
-  .dashboard .stats { gap: 8px; }
-  .dashboard .stat { flex-direction: column; gap: 0; padding: 8px 12px; }
+  .compact .page-head { flex-wrap: wrap; }
+  .compact .stats { gap: 8px; }
+  .compact .stat { flex-direction: column; gap: 0; padding: 8px 12px; }
   .leave-split { grid-template-columns: minmax(0, 1fr); }
   .week-people { padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--line); }
   .course-progress { grid-template-columns: minmax(0, 1fr) max-content; gap: 4px 12px; }

@@ -41,8 +41,63 @@ test('휴가 예정에 휴가 종류가 드러나지 않는다', async ({ page }
   await page.goto('/#/')
   await page.getByRole('main').getByRole('link', { name: '생산', exact: true }).click()
   const panel = page.locator('.panel', { hasText: '휴가 예정' })
-  await expect(panel).toContainText(date)
+  await expect(panel).toContainText(`${Number(date.slice(5, 7))}/${Number(date.slice(8))}`)
   await expect(page.locator('main')).not.toContainText('병가')
+})
+
+test('PC(1280×800)에서 전체 비교와 모든 부서 상세가 스크롤 없이 보인다', async ({ page }) => {
+  await loadSample(page)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/#/departments')
+  const height = () => page.evaluate(() => document.documentElement.scrollHeight)
+  expect(await height()).toBeLessThanOrEqual(800)
+  const depts = await page.locator('main tbody a').evaluateAll((els) => els.map((el) => [el.textContent, el.getAttribute('href')]))
+  expect(depts).toHaveLength(5)
+  for (const [name, href] of depts) {
+    await page.goto(`/${href}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`부서 현황: ${name}`)
+    expect({ name, fits: (await height()) <= 800 }).toEqual({ name, fits: true })
+  }
+})
+
+test('직원이 9명인 부서도 스크롤 없이 보인다', async ({ page }) => {
+  await loadSample(page)
+  // 다른 부서 직원 3명을 6명인 부서로 옮긴다
+  const id = await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem('hr-web:v1'))
+    const target = data.departments.find((d) => d.name === '경영지원').id
+    const moving = data.employees.filter((e) => e.deptId !== target && e.status === '재직').slice(0, 3).map((e) => e.id)
+    localStorage.setItem('hr-web:v1', JSON.stringify({ ...data, employees: data.employees.map((e) => (moving.includes(e.id) ? { ...e, deptId: target } : e)) }))
+    return target
+  })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto(`/#/departments?id=${id}`)
+  await page.reload()
+  await expect(page.locator('.dept-members tbody tr')).toHaveCount(9)
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(800)
+})
+
+test('직원 표의 남은 의무교육 수와 과정별 미이수자가 서로 맞는다', async ({ page }) => {
+  await loadSample(page)
+  await page.goto('/#/departments')
+  await page.getByRole('main').getByRole('link', { name: '경영지원' }).click()
+  const remaining = await page.locator('.dept-members tbody tr').evaluateAll((els) => els.map((tr) => [tr.querySelector('a').textContent, parseInt(tr.cells[4].textContent, 10) || 0]))
+  const missing = await page.locator('.course-note a').allInnerTexts()
+  expect(missing.length).toBeGreaterThan(0)
+  remaining.forEach(([name, count]) => expect([name, missing.filter((m) => m === name).length]).toEqual([name, count]))
+  await page.locator('.course-note a').first().click()
+  await expect(page).toHaveURL(/#\/employee\?/)
+})
+
+test('최근 6개월 근태는 오래된 달부터 가로로 놓인다', async ({ page }) => {
+  await loadSample(page)
+  await page.goto('/#/departments')
+  await page.getByRole('main').getByRole('link', { name: '품질' }).click()
+  const panel = page.locator('.panel', { hasText: '최근 6개월 근태' })
+  await expect(panel.locator('thead th')).toHaveCount(7)
+  const now = await page.evaluate(() => `${new Date().getMonth() + 1}월`)
+  await expect(panel.locator('thead th').last()).toHaveText(now)
+  await expect(panel.locator('tbody tr td:first-child')).toHaveText(['지각', '조퇴', '결근'])
 })
 
 test('부서가 없거나 주소가 틀리면 안내한다', async ({ page }) => {

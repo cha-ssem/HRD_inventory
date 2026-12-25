@@ -23,14 +23,16 @@ const leavesBetween = (state, start, end) => {
     .toSorted((a, b) => a.startDate.localeCompare(b.startDate) || a.name.localeCompare(b.name, 'ko'))
 }
 
-// 의무교육은 연초에 모두 미이수이므로 10월부터만 주의(urgent)로 표시한다
+// 의무교육은 연초에 모두 미이수이므로 10월부터만 주의로 표시한다
+export const isMandatoryUrgent = (today) => today.slice(5, 7) >= URGENT_FROM_MONTH
+
 export const todoList = (state, today) => ({
   courses: mandatoryStatus(state, yearOf(today))
     .filter(({ incomplete }) => incomplete.length > 0)
     .map(({ course, incomplete, targets }) => ({ id: course.id, title: course.title, count: incomplete.length, total: targets.length }))
     .toSorted((a, b) => b.count - a.count),
   daysLeft: daysBetween(today, `${yearOf(today)}-12-31`) + 1,
-  urgent: today.slice(5, 7) >= URGENT_FROM_MONTH,
+  urgent: isMandatoryUrgent(today),
   leaves: leavesBetween(state, today, addDays(mondayOf(today), 13)),
 })
 

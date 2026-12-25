@@ -14,7 +14,7 @@ const emptyGuide = () =>
 export const renderDashboard = ({ state, today }) => {
   if (state.employees.length === 0) return h('div', {}, pageHeader('대시보드', `${today} 기준`), emptyGuide())
   const stats = dashboardStats(state, today)
-  return h('div', { class: 'dashboard' },
+  return h('div', { class: 'compact' },
     pageHeader('대시보드', `${today} 기준`),
     h('div', { class: 'stats' },
       statCard('재직 인원', `${stats.headcount}명`, '#/employees'),

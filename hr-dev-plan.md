@@ -521,3 +521,12 @@ API 키·접속 키는 대화창, 문서, 코드에 쓰지 않는다.
 - 휴가 그래프와 명단을 한 칸에 둔다. 처음에는 이번 주·다음 주 명단, 막대를 누르면 그 주 명단, 다시 누르면 처음 명단.
 - 파일: src/domain/dashboardQuestions.js (total, topRows), src/ui/views/dashboardQuestions.js, dashboardView.js, src/styles/dashboard.css (새 파일, base.css에서 옮김).
 - 규칙 검사 369개(2개 추가), 화면 검사 76개(2개 추가), 빌드 통과. Apps Script 재배포는 필요 없다.
+
+## 25. 부서 현황 촘촘히 배치 (2026-12-25)
+
+- 사용자 요청: 부서 현황도 한 화면에. 계산 방법은 16장 그대로 두고 배치만 바꿨다.
+- 부서 상세: 제목·부서 고르기·버튼을 한 줄에, 직원 옆에 의무교육(진행 막대와 미이수자), 근태 옆에 휴가 예정.
+- 직원 표의 남은 의무교육은 「1개」로 줄이고, 과정별 이름은 옆 칸에 둔다. 근태는 달을 가로로 놓는다 (왼쪽이 오래된 달).
+- 샘플의 다섯 부서와 직원 9명인 부서가 PC(1280×800)에서 스크롤 없이 보인다 (자동 검사). 더 많으면 내려야 한다. 직원을 숨기지 않는다.
+- 대시보드와 함께 쓰는 것: `.compact` 모양(dashboard.css), src/ui/courseProgress.js, src/ui/dateText.js, isMandatoryUrgent.
+- 규칙 검사 369개, 화면 검사 80개(4개 추가), 빌드 통과. Apps Script 재배포는 필요 없다.

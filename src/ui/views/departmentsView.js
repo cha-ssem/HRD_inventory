@@ -1,7 +1,10 @@
 // 부서 현황 (Step 5): 전체 부서 비교와 부서 상세
 import { yearOf } from '../../domain/dates.js'
+import { isMandatoryUrgent } from '../../domain/dashboardQuestions.js'
 import { departmentDetail, departmentOverview, UPCOMING_DAYS } from '../../domain/departmentStatus.js'
-import { badge, field, pageHeader, section, select, statCard, table } from '../components.js'
+import { badge, pageHeader, section, select, statCard, table } from '../components.js'
+import { courseProgress } from '../courseProgress.js'
+import { shortPeriod } from '../dateText.js'
 import { formatNumber, h } from '../dom.js'
 import { rateText } from './reportParts.js'
 
@@ -16,7 +19,7 @@ const attendanceColumns = (pick) => [
 
 const overview = (state, today) => {
   const year = yearOf(today)
-  return h('div', {},
+  return h('div', { class: 'compact' },
     pageHeader('부서 현황', `${today} 기준 · 지금 소속한 부서로 계산합니다.`),
     section('전체 부서 비교',
       table([
@@ -35,42 +38,50 @@ const memberTable = (members, year) => table([
   { label: '직급', render: (m) => m.employee.rank },
   { label: '직무', render: (m) => m.employee.job },
   num(`${year}년 교육`, (m) => hoursText(m.hours)),
-  { label: '남은 의무교육', render: (m) => m.remainingCourses.join(', ') || '없음' },
+  num('남은 의무교육', (m) => (m.remainingCourses.length ? h('span', { title: m.remainingCourses.join(', ') }, `${m.remainingCourses.length}개`) : '없음')),
   num('연차 잔여', (m) => `${formatNumber(m.leaveRemaining)}일`),
 ], members, '재직 중인 직원이 없습니다.')
 
-const courseTable = (courses) => table([
-  { label: '과정', render: (c) => c.title },
-  num('이수/대상', (c) => `${c.done}/${c.targets}`),
-  num('이수율', (c) => rateText(c.rate)),
-  { label: '미이수자', render: (c) => (c.incomplete.length ? c.incomplete.flatMap((e, i) => (i ? [', ', personLink(e)] : [personLink(e)])) : '없음') },
-], courses, '이 부서가 대상인 의무교육이 없습니다.')
+const missingNames = (people) => ['미이수: ', ...people.flatMap((e, i) => (i ? [', ', personLink(e)] : [personLink(e)]))]
 
-const upcomingTable = (upcoming) => table([
-  { label: '이름', render: (r) => personLink({ id: r.employeeId, name: r.name }) },
-  { label: '휴가', render: (r) => (r.startDate === r.endDate ? r.startDate : `${r.startDate} ~ ${r.endDate}`) },
-], upcoming, '예정된 휴가가 없습니다.')
+const courseList = (courses, urgent) => (courses.length
+  ? h('ul', {}, courses.map(({ title, done, targets, incomplete }) =>
+    courseProgress({ title, done, total: targets, urgent, note: incomplete.length ? missingNames(incomplete) : null })))
+  : h('p', { class: 'muted' }, '이 부서가 대상인 의무교육이 없습니다.'))
+
+// 달을 가로로 놓는다. 왼쪽이 오래된 달
+const attendanceTable = (months) => {
+  const ordered = months.toSorted((a, b) => a.month.localeCompare(b.month))
+  return table([
+    { label: '', render: (r) => r.label },
+    ...ordered.map((m) => num(`${Number(m.month.slice(5))}월`, (r) => m[r.key])),
+  ], [{ label: '지각', key: 'late' }, { label: '조퇴', key: 'early' }, { label: '결근', key: 'absent' }])
+}
+
+const upcomingList = (upcoming) => (upcoming.length
+  ? h('ul', { class: 'date-list' }, upcoming.map((r) => h('li', {}, h('span', { class: 'date-cell' }, shortPeriod(r)), ' ', personLink({ id: r.employeeId, name: r.name }))))
+  : h('p', { class: 'muted' }, '예정된 휴가가 없습니다.'))
 
 const detailView = ({ state, today, navigate }, { summary, members, courses, attendanceMonths, upcoming }) => {
   const { dept, headcount, suspended, leaveToday, mandatory, perPerson } = summary
   const year = yearOf(today)
   const listHref = `#/employees?dept=${dept.id}`
   const options = state.departments.filter((d) => d.active).map((d) => [d.id, d.name])
-  return h('div', {},
+  return h('div', { class: 'compact' },
     pageHeader(`부서 현황: ${dept.name}`, `${today} 기준 · 지금 소속한 부서로 계산합니다.`,
+      h('label', { class: 'inline-field' }, '부서', select('dept', options, dept.id, { onChange: (event) => navigate(`/departments?id=${event.target.value}`) })),
       h('a', { class: 'btn', href: '#/departments' }, '전체 부서'), h('a', { class: 'btn', href: listHref }, '직원 목록')),
-    h('div', { class: 'filters' },
-      field('부서', select('dept', options, dept.id, { onChange: (event) => navigate(`/departments?id=${event.target.value}`) }))),
     h('div', { class: 'stats' },
       statCard(suspended ? `재직 인원 (휴직 ${suspended}명 포함)` : '재직 인원', `${headcount}명`, listHref),
       statCard('오늘 휴가', `${leaveToday}명`, '#/attendance?tab=leave'),
       statCard(`${year}년 의무교육 이수율`, rateText(mandatory.rate), '#/training?tab=mandatory', mandatory.done < mandatory.targets ? 'warn' : ''),
       statCard(`${year}년 1인당 교육`, hoursText(perPerson), '#/training')),
-    section('직원', memberTable(members, year)),
-    section(`${year}년 의무교육`, courseTable(courses)),
-    h('div', { class: 'two-col' },
-      section('최근 6개월 근태', table([{ label: '월', render: (r) => r.month }, ...attendanceColumns((r) => r)], attendanceMonths)),
-      section(`휴가 예정 (오늘부터 ${UPCOMING_DAYS}일)`, upcomingTable(upcoming))))
+    h('div', { class: 'two-col dept-main' },
+      section('직원', h('div', { class: 'dept-members' }, memberTable(members, year))),
+      section(`${year}년 의무교육`, courseList(courses, isMandatoryUrgent(today)))),
+    h('div', { class: 'two-col dept-main' },
+      section('최근 6개월 근태', attendanceTable(attendanceMonths)),
+      section(`휴가 예정 (오늘부터 ${UPCOMING_DAYS}일)`, upcomingList(upcoming))))
 }
 
 export const renderDepartments = (context) => {
