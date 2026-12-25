@@ -1,4 +1,5 @@
 import './styles/base.css'
+import './styles/header.css'
 import './styles/print.css'
 import faviconUrl from './assets/barcode-logo-black.png'
 import { STORAGE_KEY, createStorage, getBrowserStorageBackend } from './data/storage.js'
@@ -21,16 +22,10 @@ import { renderReviews } from './ui/views/reviewsView.js'
 import { renderSettings } from './ui/views/settingsView.js'
 import { renderTraining } from './ui/views/trainingView.js'
 
-const MENU = [
-  ['/', '대시보드'],
-  ['/employees', '직원 관리'],
-  ['/departments', '부서 현황'],
-  ['/courses', '교육과정'],
-  ['/training', '교육 이력'],
-  ['/attendance', '근태·휴가'],
-  ['/reviews', '역량 평가'],
-  ['/reports', '보고서'],
-  ['/settings', '설정'],
+// 묶음마다 색을 달리하고, 휴대폰에서는 묶음마다 한 줄로 보인다. 설정은 오른쪽 위 톱니바퀴(index.html)
+const MENU_GROUPS = [
+  { name: '인사', items: [['/', '대시보드'], ['/employees', '직원 관리'], ['/departments', '부서 현황'], ['/attendance', '근태·휴가']] },
+  { name: '교육·평가', items: [['/courses', '교육과정'], ['/training', '교육 이력'], ['/reviews', '역량 평가'], ['/reports', '보고서']] },
 ]
 
 const ROUTES = {
@@ -62,15 +57,27 @@ document.getElementById('app-icon')?.setAttribute('href', faviconUrl)
 const app = document.getElementById('app')
 const nav = document.getElementById('nav')
 const syncbar = document.getElementById('syncbar')
+const settingsLink = document.getElementById('settings-link')
 
 const navigate = (hash) => {
   window.location.hash = hash
 }
 
+const markCurrent = (el, isCurrent) => {
+  el.classList.toggle('active', isCurrent)
+  if (isCurrent) el.setAttribute('aria-current', 'page')
+  else el.removeAttribute('aria-current')
+}
+
 const renderNav = (path) => {
   const current = NAV_PARENT[path] ?? path
-  clear(nav).append(...MENU.map(([href, label]) =>
-    h('a', { href: `#${href}`, class: href === current ? 'active' : '', 'aria-current': href === current ? 'page' : null }, label)))
+  clear(nav).append(...MENU_GROUPS.map(({ name, items }) =>
+    h('div', { class: 'nav-group', role: 'group', 'aria-label': name }, items.map(([href, label]) => {
+      const link = h('a', { href: `#${href}` }, label)
+      markCurrent(link, href === current)
+      return link
+    }))))
+  markCurrent(settingsLink, current === '/settings')
 }
 
 // 저장 데이터를 읽지 못했으면 복구 화면만, 화면 오류가 나면 하얀 화면 대신 안내를 보여 준다 (2-0 리뷰 H1·M1)

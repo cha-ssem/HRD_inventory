@@ -1,7 +1,7 @@
 // 2-2 다시 시도 간격과 상태 줄 문구 (src/sync/retry.js, src/sync/statusView.js)
 import { describe, expect, it } from 'vitest'
 import { isRetryable, retryDelayMs } from '../../src/sync/retry.js'
-import { barView } from '../../src/sync/statusView.js'
+import { barView, shortText } from '../../src/sync/statusView.js'
 
 const NOW = Date.parse('2026-12-24T06:00:00.000Z')
 const base = { connected: true, state: 'ok', message: '', pending: 0, lastSyncAt: '2026-12-24T05:58:00.000Z', nextRetryAt: null }
@@ -50,5 +50,24 @@ describe('Step 2-3 상태 줄의 겹친 기록', () => {
     const conflicts = [{ key: 'a' }, { key: 'b' }]
     expect(barView({ ...base, conflicts }, NOW)).toEqual({ tone: 'warn', text: '다른 PC와 겹친 기록 2건 · 확인해 주세요', action: 'settings', actionLabel: '확인하기' })
     expect(barView({ ...base, conflicts, state: 'offline' }, NOW).text).toMatch(/^인터넷 끊김/)
+  })
+})
+
+describe('휴대폰용 짧은 상태 문구', () => {
+  const short = (patch) => shortText({ ...base, ...patch }, NOW)
+  it('상태마다 짧게 줄이되, 보낼 건수와 겹친 건수는 남긴다', () => {
+    expect(shortText({ connected: false }, NOW)).toBe('이 PC에만 저장 중')
+    expect(short({})).toBe('시트와 맞춤 · 2분 전')
+    expect(short({ pending: 3 })).toBe('보낼 기록 3건')
+    expect(short({ lastSyncAt: null })).toBe('시트 연결됨')
+    expect(short({ state: 'syncing' })).toBe('맞추는 중…')
+    expect(short({ state: 'choice' })).toBe('쓸 데이터를 골라 주세요')
+    expect(short({ state: 'offline' })).toBe('인터넷 끊김')
+    expect(short({ state: 'offline', pending: 2 })).toBe('인터넷 끊김 · 보낼 기록 2건')
+    expect(short({ state: 'error', pending: 1 })).toBe('맞추지 못함 · 보낼 기록 1건')
+    expect(short({ conflicts: [{ key: 'a' }] })).toBe('겹친 기록 1건')
+  })
+  it('하루 넘게 맞추지 못한 것은 끊김보다 먼저 알린다', () => {
+    expect(short({ state: 'offline', pending: 4, lastSyncAt: '2026-12-22T06:00:00.000Z' })).toBe('2일째 못 맞춤 · 보낼 기록 4건')
   })
 })

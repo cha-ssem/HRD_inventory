@@ -1,0 +1,52 @@
+/* 상단 메뉴. 부품·현장점검 통합관리와 같은 모양: 첫 줄은 로고·연결 상태·설정, 둘째 줄은 메뉴 */
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 14px;
+  background: #132a4a; color: #fff;
+}
+.brand { display: flex; align-items: center; gap: 8px; padding: 10px 0 4px 20px; color: #fff; font-size: 1.0625rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.brand-logo { display: block; width: 1.875rem; height: 1.875rem; object-fit: contain; }
+.settings-link { display: flex; align-items: center; gap: 5px; margin: 6px 20px 0 0; padding: 5px 4px 3px; border-bottom: 2px solid transparent; color: #c9d6ea; font-size: 0.95rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.settings-link:hover, .settings-link.active { color: #fff; }
+.settings-link.active { border-bottom-color: #6fa8ff; }
+.nav { grid-column: 1 / -1; display: flex; gap: 20px; width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 9px; }
+.nav-group { display: flex; gap: 4px; }
+.nav a { padding: 10px 15px 9px; border-bottom: 3px solid transparent; color: #c9d6ea; font-size: 1.0625rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.nav-group + .nav-group a { color: #7fd8de; }
+.nav a:hover, .nav a.active { color: #fff; }
+.nav a.active { border-bottom-color: #6fa8ff; }
+.topbar a:focus-visible { outline: 2px solid #6fa8ff; outline-offset: -2px; }
+
+/* 화면 위 시트 연결 상태 (Step 2-2) */
+.syncbar {
+  justify-self: end; margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+  padding: 4px 6px 4px 12px; border-radius: 999px; font-size: 0.86rem;
+  background: rgba(255, 255, 255, 0.1); color: #e8edf8;
+}
+.syncbar:empty { display: none; }
+.syncbar-dot { width: 8px; height: 8px; border-radius: 50%; background: #9aa6bf; flex: none; }
+.syncbar-ok .syncbar-dot { background: #4cc38a; }
+.syncbar-busy .syncbar-dot { background: #7fa6ff; }
+.syncbar-warn { background: var(--warn-soft); color: var(--warn); }
+.syncbar-warn .syncbar-dot { background: var(--warn); }
+.syncbar-error { background: #fde8e6; color: var(--danger); font-weight: 600; }
+.syncbar-error .syncbar-dot { background: var(--danger); }
+.syncbar-detail { font-weight: 400; opacity: 0.85; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.syncbar-action {
+  border: 0; border-radius: 999px; padding: 3px 10px; font: inherit; font-weight: 600; cursor: pointer;
+  background: rgba(255, 255, 255, 0.92); color: #1f2b46; text-decoration: none;
+}
+.syncbar-warn .syncbar-action, .syncbar-error .syncbar-action { background: #fff; color: inherit; border: 1px solid currentColor; }
+.syncbar-short { display: none; }
+
+@media (max-width: 860px) {
+  .topbar { grid-template-columns: minmax(0, 1fr) auto; }
+  .brand { padding-left: 14px; font-size: 1rem; }
+  .settings-link { margin-right: 12px; }
+  .settings-text, .syncbar-text, .syncbar-detail { display: none; }
+  .syncbar-short { display: inline; }
+  .syncbar { grid-column: 1 / -1; grid-row: 2; justify-self: start; margin: 2px 14px; padding-block: 2px; font-size: 0.8rem; }
+  .nav { flex-direction: column; gap: 0; padding: 0 8px; }
+  .nav-group { gap: 0; }
+  .nav a { padding: 6px 6px 5px; font-size: 0.875rem; }
+}

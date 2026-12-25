@@ -51,17 +51,3 @@ test('부서가 없거나 주소가 틀리면 안내한다', async ({ page }) =>
   await page.goto('/#/departments?id=none')
   await expect(page.getByText('부서를 찾을 수 없습니다.')).toBeVisible()
 })
-
-test('노트북 화면(1280px)에서 메뉴와 연결 상태가 한 줄에 들어간다', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 })
-  await page.goto('/#/departments')
-  await expect(page.locator('.syncbar')).toContainText('이 PC에만 저장 중')
-  // PC마다 한글 글꼴의 폭이 다르다(Windows·Linux가 더 넓음). 한 글자가 글자 크기만큼 넓은 경우까지 확인한다
-  await page.evaluate(() => {
-    const context = document.createElement('canvas').getContext('2d')
-    context.font = `100px ${getComputedStyle(document.body).fontFamily}`
-    const spacing = Math.max(0, 1 - context.measureText('가').width / 100)
-    document.querySelectorAll('.topbar *').forEach((el) => { el.style.letterSpacing = `${spacing}em` })
-  })
-  expect((await page.locator('.topbar').boundingBox()).height).toBeLessThan(70)
-})
