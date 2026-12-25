@@ -46,7 +46,7 @@ const browser = () => {
     node([260, 82, 440, 68], `화면 · 메뉴 ${count}개와 설정`, menus), line('M480 150V170'),
     node([260, 172, 440, 56], '계산과 입력 검사 (src/domain)', ['연차 · 의무교육 이수율 · 교육 추천 · 근속 · 보고서 집계']),
     line('M370 228V250'), text(379, 244, '저장', 'sub'),
-    node([260, 252, 246, 78], '브라우저 저장소 (localStorage)', ['직원 · 교육 · 근태 · 평가', '증명서 · 설문 · 연결 설정'], { kind: 'hot' }),
+    node([260, 252, 246, 78], '브라우저 저장소', ['직원 · 교육 · 근태 · 평가', '증명서 · 설문 · 연결 설정'], { kind: 'hot' }),
     node([518, 252, 182, 78], '화면 안에서 끝나는 일', ['수료증 사진 가리기', 'QR 코드 · A4 인쇄 · CSV'], { kind: 'dashed' }),
     line('M370 330V352', 'hot'), text(381, 346, '바뀐 기록', 'sub'),
     node([260, 354, 440, 80], '동기화 엔진 (src/sync)', [`입력 ${SYNC_TIMES.afterInputSeconds}초 뒤 · ${SYNC_TIMES.everySeconds / 60}분마다 · 인터넷이 돌아올 때`, '탭이 여러 개여도 한 탭만 · 겹친 기록은 따로 보관'], { kind: 'hot' }),
@@ -63,7 +63,7 @@ const server = () => [
 ]
 
 const services = () => [
-  node([1000, 30, 190, 214], '구글 시트 (탭 13개)', ['employees · departments', 'courses · enrollments', 'attendance · leaves', 'leaveTypes · issuances', 'competencies · cycles', 'reviews · surveys', 'settings', '모든 PC의 공동 원본']),
+  node([1000, 30, 190, 214], '구글 시트 (탭 13개)', ['employees · courses', 'departments · leaves', 'enrollments · cycles', 'attendance · reviews', 'leaveTypes · surveys', 'competencies', 'issuances · settings', '모든 PC의 공동 원본']),
   line('M930 196V137H998', '', 'both'), text(936, 126, '읽기·쓰기', 'sub'),
   node([1000, 256, 190, 56], 'Claude API', ['수료증 사진 읽기']), line('M966 284H998', '', 'both'),
   node([1000, 324, 190, 56], '구글 폼', ['만족도조사 · 직원이 응답']), line('M966 352H998', '', 'both'),
