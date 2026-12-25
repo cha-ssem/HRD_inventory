@@ -32,6 +32,9 @@ const EMP_NO_PATTERN = /^[A-Za-z0-9-]{1,20}$/
 
 export const isEmployed = (emp) => emp.status !== '퇴사'
 
+// 퇴사일이 그날이거나 앞이면 그날 인원에서 뺀다 (전월 인원 + 입사 - 퇴사 = 월말 인원)
+export const employedOn = (state, date) => state.employees.filter((e) => e.hireDate <= date && !(e.leaveDate && e.leaveDate <= date))
+
 export const findEmployee = (state, id) => state.employees.find((emp) => emp.id === id)
 
 const normalizeInput = (input) => ({

@@ -1,15 +1,12 @@
 // 월간 인사 보고서 (Step 5). 모두 기록에서 계산하고 저장하지 않는다. 평가 점수와 개인별 휴가는 넣지 않는다.
 import { toCsv } from './csv.js'
 import { addDays, isValidDate, monthOf, rangesOverlap, weekdaysBetween, yearOf } from './dates.js'
-import { EMPLOYMENT_TYPES } from './employees.js'
+import { employedOn, EMPLOYMENT_TYPES } from './employees.js'
 import { percent } from './mandatoryLedger.js'
 import { mandatoryStatus } from './mandatory.js'
 import { departmentName } from './organization.js'
 
 const monthEndOf = (first) => addDays(`${monthOf(addDays(first, 31))}-01`, -1)
-
-// 퇴사일이 그날이거나 앞이면 그날 인원에서 뺀다 (전월 인원 + 입사 - 퇴사 = 월말 인원)
-const employedOn = (state, date) => state.employees.filter((e) => e.hireDate <= date && !(e.leaveDate && e.leaveDate <= date))
 
 const countBy = (names, people, keyOf) => names
   .map((name) => ({ name, count: people.filter((e) => keyOf(e) === name).length }))

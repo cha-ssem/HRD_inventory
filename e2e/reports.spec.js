@@ -61,3 +61,15 @@ test('특이사항이 길어도, 탭을 오간 뒤에도 인쇄할 때 잘리지
   expect(await printed.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true)
   await expect(page.locator('textarea.doc-memo')).toBeHidden()
 })
+
+test('근속·퇴사: 이름 없이 숫자만 나오고, CSV로 내려받는다', async ({ page }) => {
+  await loadSample(page)
+  await page.goto('/#/reports')
+  await page.getByRole('tab', { name: '근속·퇴사' }).click()
+  const doc = page.getByRole('article', { name: '근속·퇴사 분석' })
+  await expect(doc.locator('[data-stat=headcount]')).toHaveText('28명')
+  await expect(doc).toContainText('등록하지 않은 옛 퇴사자')
+  await expect(doc).not.toContainText(/김하늘|HR-1001/)
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'CSV 내려받기' }).click()])
+  expect(download.suggestedFilename()).toMatch(/^근속_퇴사_분석_\d{4}-\d{2}-\d{2}\.csv$/)
+})

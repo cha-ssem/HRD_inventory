@@ -1,4 +1,4 @@
-// 보고서 (Step 5): 법정 의무교육 대장, 월간 인사 보고서
+// 보고서 (Step 5): 법정 의무교육 대장, 월간 인사 보고서, 근속·퇴사(tenureView.js)
 import { monthOf, recentMonths, yearOf } from '../../domain/dates.js'
 import { mandatoryStatus } from '../../domain/mandatory.js'
 import { ledgerCsv, mandatoryLedger } from '../../domain/mandatoryLedger.js'
@@ -6,9 +6,10 @@ import { monthlyReport, monthlyReportCsv } from '../../domain/monthlyReport.js'
 import { departmentName } from '../../domain/organization.js'
 import { createViewState, field, pageHeader, section, select, tabs } from '../components.js'
 import { formatNumber, h } from '../dom.js'
-import { docActions, docHeader, docStats, docTable, rateText } from './reportParts.js'
+import { docActions, docBlock, docHeader, docStats, docTable, rateText } from './reportParts.js'
+import { tenurePanel } from './tenureView.js'
 
-const TABS = [['ledger', '의무교육 대장'], ['monthly', '월간 인사 보고서']]
+const TABS = [['ledger', '의무교육 대장'], ['monthly', '월간 인사 보고서'], ['tenure', '근속·퇴사']]
 const YEARS_BACK = 3
 const MONTHS_BACK = 24
 // 특이사항은 저장하지 않고, 화면이 다시 그려져도 남도록 잠시 기억만 한다
@@ -58,30 +59,28 @@ const memoField = () => {
   return [box, printed]
 }
 
-const block = (title, ...children) => h('section', { class: 'doc-block' }, h('h3', {}, title), children)
-
 const monthlyDoc = (state, r, today) => {
   const [year, month] = r.month.split('-').map(Number)
   const { headcount, training } = r
   return h('article', { class: 'doc doc-monthly', 'aria-label': '월간 인사 보고서' },
     docHeader(`${year}년 ${month}월 인사 보고서`, [r.partial ? `${r.asOf} 현재` : `월말(${r.asOf}) 기준`, `작성일 ${today}`]),
-    block('1. 인원',
+    docBlock('1. 인원',
       docStats([['total', '재직 인원', `${headcount.total}명`], ['change', '전월 대비', `${signed(headcount.change)}명`], ['joined', '입사', `${r.joined.length}명`], ['left', '퇴사', `${r.left.length}명`]]),
       h('div', { class: 'doc-cols' },
         docTable('부서별 인원', ['부서', '인원'], headcount.byDept.map((d) => [d.name, d.count])),
         docTable('고용 형태별 인원', ['고용 형태', '인원'], headcount.byType.map((d) => [d.name, d.count])))),
-    block('2. 입사·퇴사', h('div', { class: 'doc-cols' },
+    docBlock('2. 입사·퇴사', h('div', { class: 'doc-cols' },
       h('div', {}, h('h4', {}, '입사'), peopleTable(state, '입사자', r.joined, 'hireDate')),
       h('div', {}, h('h4', {}, '퇴사'), peopleTable(state, '퇴사자', r.left, 'leaveDate')))),
-    block('3. 교육',
+    docBlock('3. 교육',
       docStats([['records', '교육 건수', `${training.records}건`], ['people', '교육 인원', `${training.people}명`], ['hours', '교육 시간', `${formatNumber(training.hours)}시간`]]),
       h('div', { class: 'doc-cols' },
         docTable('과정별 이수', ['이달 과정', '인원', '시간'], training.byCourse.map((c) => [c.title, c.people, c.hours])),
         docTable('의무교육 이수율', [`${year}년 의무교육`, '이수/대상', '이수율'], training.mandatory.map((c) => [c.title, `${c.done}/${c.targets}`, rateText(c.rate)])))),
-    block('4. 근태·휴가', h('div', { class: 'doc-cols' },
+    docBlock('4. 근태·휴가', h('div', { class: 'doc-cols' },
       docTable('근태', ['부서', '지각', '조퇴', '결근'], r.attendance.map((d) => [d.name, d.late, d.early, d.absent])),
       docTable('휴가', ['휴가 종류', '사용 일수'], r.leaves.map((l) => [l.name, l.days])))),
-    block('5. 특이사항', memoField()),
+    docBlock('5. 특이사항', memoField()),
     h('p', { class: 'doc-note' }, '부서와 직급은 작성일 기준입니다. 기록을 나중에 고치면 숫자가 달라질 수 있습니다.'))
 }
 
@@ -96,11 +95,13 @@ const monthlyPanel = ({ state, today, rerender }) => {
   ]
 }
 
+const PANELS = { ledger: ledgerPanel, monthly: monthlyPanel, tenure: tenurePanel }
+
 export const renderReports = (context) => {
-  const tab = context.params.tab === 'monthly' ? 'monthly' : 'ledger'
+  const tab = PANELS[context.params.tab] ? context.params.tab : 'ledger'
   return h('div', {},
     h('div', { class: 'no-print' },
       pageHeader('보고서', '기록에서 바로 계산합니다. 제출한 문서는 PDF로 저장해 보관해 주세요.'),
       tabs(TABS, tab, (key) => context.navigate(`/reports?tab=${key}`))),
-    tab === 'monthly' ? monthlyPanel(context) : ledgerPanel(context))
+    PANELS[tab](context))
 }

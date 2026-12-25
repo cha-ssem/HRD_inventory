@@ -19,6 +19,8 @@ export const docTable = (label, headers, rows, empty = '해당 없음') => h('ta
 export const docStats = (items) => h('dl', { class: 'doc-stats' }, items.map(([key, label, value]) =>
   h('div', {}, h('dt', {}, label), h('dd', { dataset: { stat: key } }, value))))
 
+export const docBlock = (title, ...children) => h('section', { class: 'doc-block' }, h('h3', {}, title), children)
+
 export const rateText = (rate) => (rate === null ? '-' : `${rate}%`)
 
 // 인쇄 창의 「PDF로 저장」 파일 이름이 문서 이름이 되도록 잠시 제목을 바꾼다
