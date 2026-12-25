@@ -73,8 +73,9 @@
 .panel-tools .filters { align-items: center; }
 .panel-tools .check { padding: 0; }
 .panel-tools ~ p { margin: 6px 0; }
-.split-table.is-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; align-items: start; }
-.compact .split-table th, .compact .split-table td { padding: 3px 8px; }
+.split-table.is-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; align-items: start; }
+/* 글꼴이 넓은 PC에서 날짜와 사번이 두 줄로 꺾이지 않게 옆 여백을 줄인다 */
+.compact .split-table th, .compact .split-table td { padding: 3px 5px; }
 @media (min-width: 861px) {
   .entry-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
 }
