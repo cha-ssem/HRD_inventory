@@ -1,4 +1,4 @@
-/* 대시보드, 부서 현황, 직원 관리, 직원 상세, 근태·휴가, 교육 이력, 역량 평가: PC(1280×800)에서 스크롤 없이 모두 보이게 촘촘히 놓는다 */
+/* 대시보드, 부서 현황, 직원 관리, 직원 상세, 근태·휴가, 교육과정, 교육 이력, 역량 평가: PC(1280×800)에서 스크롤 없이 모두 보이게 촘촘히 놓는다 */
 .page:has(.compact) { padding-top: 14px; padding-bottom: 16px; }
 .compact .page-head { margin-bottom: 10px; }
 .compact .page-head > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
@@ -101,6 +101,18 @@
   .entry-layout .record-list .filters .field:has([type=date]) { flex: 0 0 138px; }
   .entry-layout .record-list .filters :is(input, select) { width: 100%; min-width: 0; }
   .entry-layout .record-list .filters .btn { flex: none; padding-inline: 10px; }
+}
+
+/* 교육과정 */
+.compact .course-edit { margin-bottom: 12px; }
+.course-name { min-width: 170px; }
+.compact .course-form .two-col { margin: 0; }
+.compact .course-list td { padding-block: 3px; vertical-align: middle; }
+.course-list .btn { white-space: nowrap; }
+.course-form .grid :is(input:not([type=checkbox]), select) { width: 100%; min-width: 0; }
+@media (min-width: 1100px) {
+  /* 입력 칸 일곱 개를 한 줄에. 과정명은 길어서 두 배로 */
+  .course-form .grid { grid-template-columns: minmax(0, 2fr) repeat(6, minmax(0, 1fr)); }
 }
 
 /* 역량 평가 */

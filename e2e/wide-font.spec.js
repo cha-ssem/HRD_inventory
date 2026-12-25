@@ -2,13 +2,13 @@
 import { expect, test } from '@playwright/test'
 import { loadSample } from './helpers.js'
 
-test('글꼴이 넓어도 입력 화면과 직원 목록이 PC(1280×800)에서 스크롤 없이 보인다', async ({ page }) => {
+test('글꼴이 넓어도 입력 화면과 목록이 PC(1280×800)에서 스크롤 없이 보인다', async ({ page }) => {
   await loadSample(page)
   await page.setViewportSize({ width: 1280, height: 800 })
-  for (const [path, name] of [['/attendance', '근태 입력'], ['/attendance?tab=leave', '휴가 입력'], ['/training', '수강 기록 입력'], ['/reviews', '역량 점수 입력'], ['/employees', '']]) {
+  for (const [path, name, heading] of [['/attendance', '근태 입력'], ['/attendance?tab=leave', '휴가 입력'], ['/training', '수강 기록 입력'], ['/reviews', '역량 점수 입력'], ['/employees', '', '직원 목록'], ['/courses', '', '과정 목록']]) {
     await page.goto(`/#${path}`)
     if (path === '/reviews') await page.locator('.filters').getByLabel('직원').selectOption({ index: 2 })
-    await expect(name ? page.getByRole('form', { name }) : page.getByRole('heading', { name: '직원 목록' })).toBeVisible()
+    await expect(name ? page.getByRole('form', { name }) : page.getByRole('heading', { name: heading })).toBeVisible()
     const height = await page.evaluate(() => {
       document.querySelectorAll('main, main *').forEach((el) => { el.style.letterSpacing = '0.15em' })
       return document.documentElement.scrollHeight
