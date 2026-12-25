@@ -33,3 +33,15 @@ const escapeCell = (value) => {
 const neutralize = (value) => (typeof value === 'string' && /^[=+\-@\t\r]/.test(value) ? `'${value}` : value)
 
 export const toCsv = (rows) => BOM + rows.map((row) => row.map((v) => escapeCell(neutralize(v))).join(',')).join('\r\n')
+
+// 위에서 붙인 작은따옴표를 뗀다. 내려받은 파일을 다시 올릴 때 쓴다
+export const unquoteFormula = (value) => value.replace(/^'(?=[=+\-@])/, '')
+
+// 엑셀의 「CSV UTF-8」과 일반 「CSV」(한국어 윈도우 글자)를 모두 읽는다
+export const decodeCsv = (bytes) => {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return new TextDecoder('euc-kr').decode(bytes)
+  }
+}

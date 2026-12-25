@@ -6,13 +6,13 @@ import { departmentName } from '../../domain/organization.js'
 import {
   badge, button, pageHeader, section, STATUS_TONE, table,
 } from '../components.js'
-import { clear, downloadText, h, readFileText, readForm } from '../dom.js'
+import { csvFileInput } from '../csvFile.js'
+import { clear, downloadText, h, readForm } from '../dom.js'
 import { runAction, toast } from '../feedback.js'
 import { foldPanel } from '../foldPanel.js'
 import { employeeFilterBar, employeeFilters, openWithDept } from './employeeFilters.js'
 import { employeeFields } from './employeeForm.js'
-
-const MAX_FILE_BYTES = 1024 * 1024
+import { employeeMailPanel } from './employeeMails.js'
 
 // 제목을 누르면 정렬한다. 화살표는 aria-sort를 보고 dashboard.css가 그린다
 const sortable = (sortBy) => (key, label, render) => {
@@ -61,16 +61,7 @@ const addForm = (state, store) => {
 }
 
 const importPanel = (store) => {
-  const fileInput = h('input', { type: 'file', accept: '.csv,text/csv', 'aria-label': '직원 CSV 파일' })
-  fileInput.addEventListener('change', async () => {
-    const file = fileInput.files?.[0]
-    fileInput.value = ''
-    if (!file) return
-    if (file.size > MAX_FILE_BYTES) {
-      toast('CSV 파일은 1MB까지 올릴 수 있습니다. 파일을 나눠 주세요.', 'error')
-      return
-    }
-    const text = await readFileText(file)
+  const fileInput = csvFileInput('직원 CSV 파일', (text) => {
     const result = store.apply((s, ctx) => importEmployeesCsv(s, text, ctx))
     if (!result.ok) {
       toast(result.error, 'error')
@@ -83,7 +74,7 @@ const importPanel = (store) => {
   })
   const template = () => downloadText('직원_등록_양식.csv', toCsv([EMPLOYEE_CSV_HEADER, ['HR-2001', '홍길동', '생산', '사원', '조립', '2026-01-02', '정규직', 'name@example.com', '']]), 'text/csv;charset=utf-8')
   return foldPanel({ id: 'employee-import', label: 'CSV로 한꺼번에 등록' },
-    h('p', { class: 'muted' }, `첫 줄: ${EMPLOYEE_CSV_HEADER.join(', ')}. 부서·직급은 설정에 있는 이름과 같아야 하고, 개인메일은 비워도 됩니다. 엑셀에서는 「CSV UTF-8」로 저장합니다.`),
+    h('p', { class: 'muted' }, `첫 줄: ${EMPLOYEE_CSV_HEADER.join(', ')}. 부서·직급은 설정에 있는 이름과 같아야 하고, 개인메일은 비워도 됩니다.`),
     h('div', { class: 'actions' }, button('양식 내려받기', template), fileInput))
 }
 
@@ -99,7 +90,7 @@ export const renderEmployees = ({ store, state, params }) => {
   }
   const { bar, reset, sortBy } = employeeFilterBar(state, refresh)
   refresh()
-  const folds = state.departments.length ? [addForm(state, store), importPanel(store)] : []
+  const folds = state.departments.length ? [addForm(state, store), importPanel(store), employeeMailPanel(store)] : []
   return h('div', { class: 'compact' },
     pageHeader('직원 관리', '퇴사한 직원은 지우지 않고 상태로 남깁니다.', ...folds.map((f) => f.toggle)),
     folds.length ? folds.map((f) => f.panel) : section('', h('p', {}, '먼저 ', h('a', { href: '#/settings?tab=org' }, '설정'), '에서 부서를 만들어 주세요.')),

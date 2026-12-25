@@ -321,3 +321,12 @@ button.stat { font: inherit; text-align: left; cursor: pointer; }
   .course-progress { grid-template-columns: minmax(0, 1fr) max-content; gap: 4px 12px; }
   .course-progress .course-track { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* 직원 관리 → 메일 한꺼번에 넣기 미리보기 */
+.mail-preview { margin-top: 12px; }
+.mail-preview .table-wrap { max-height: 300px; overflow: auto; }
+/* 이 표는 칸 안에서 따로 내리므로 제목 줄을 메뉴 아래가 아니라 칸 맨 위에 붙인다 */
+.compact .mail-preview .table-wrap thead th { top: 0; }
+.mail-preview .actions { margin-top: 10px; }
+.mail-preview td { overflow-wrap: anywhere; }
+.mail-errors { max-height: 130px; margin: 0 0 10px; padding-left: 20px; overflow-y: auto; }
