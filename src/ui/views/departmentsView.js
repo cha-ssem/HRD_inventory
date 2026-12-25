@@ -8,6 +8,9 @@ import { shortPeriod } from '../dateText.js'
 import { formatNumber, h } from '../dom.js'
 import { rateText } from './reportParts.js'
 
+// 직원이 이만큼 많은 부서는 한 화면에 들어오게 줄을 더 촘촘히 놓는다
+const CROWDED = 8
+
 const deptLink = (dept) => h('a', { href: `#/departments?id=${dept.id}` }, dept.name)
 const personLink = ({ id, name }) => h('a', { href: `#/employee?id=${id}` }, name)
 const num = (label, render) => ({ label, class: 'num', render })
@@ -66,6 +69,7 @@ const detailView = ({ state, today, navigate }, { summary, members, courses, att
   const { dept, headcount, suspended, leaveToday, mandatory, perPerson } = summary
   const year = yearOf(today)
   const listHref = `#/employees?dept=${dept.id}`
+  const grid = `two-col dept-main${members.length >= CROWDED ? ' dept-tight' : ''}`
   const options = state.departments.filter((d) => d.active).map((d) => [d.id, d.name])
   return h('div', { class: 'compact' },
     pageHeader(`부서 현황: ${dept.name}`, `${today} 기준 · 지금 소속한 부서로 계산합니다.`,
@@ -76,10 +80,10 @@ const detailView = ({ state, today, navigate }, { summary, members, courses, att
       statCard('오늘 휴가', `${leaveToday}명`, '#/attendance?tab=leave'),
       statCard(`${year}년 의무교육 이수율`, rateText(mandatory.rate), '#/training?tab=mandatory', mandatory.done < mandatory.targets ? 'warn' : ''),
       statCard(`${year}년 1인당 교육`, hoursText(perPerson), '#/training')),
-    h('div', { class: 'two-col dept-main' },
+    h('div', { class: grid },
       section('직원', h('div', { class: 'dept-members' }, memberTable(members, year))),
       section(`${year}년 의무교육`, courseList(courses, isMandatoryUrgent(today)))),
-    h('div', { class: 'two-col dept-main' },
+    h('div', { class: grid },
       section('최근 6개월 근태', attendanceTable(attendanceMonths)),
       section(`휴가 예정 (오늘부터 ${UPCOMING_DAYS}일)`, upcomingList(upcoming))))
 }

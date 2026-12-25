@@ -12,7 +12,7 @@ import { downloadText, formatNumber, h, readForm } from '../dom.js'
 import { confirmDialog, runAction } from '../feedback.js'
 import { recordList, recordListState } from '../recordList.js'
 import { splitTable } from '../splitTable.js'
-import { balancePanel } from './leaveBalancePanel.js'
+import { balancePanel, leaveRuleNote } from './leaveBalancePanel.js'
 
 const FIRST_ROWS = 10
 const MORE_ROWS = 30
@@ -97,13 +97,12 @@ const monthlyPanel = (state, today, rerender) => {
   const rows = onlyRecorded ? all.filter(hasMonthlyRecord) : all
   const onChange = (event) => { view.set({ [event.target.name]: event.target.value }); rerender() }
   const types = ATTENDANCE_TYPES.filter((t) => t !== '출근')
-  return h('section', { class: 'panel' }, h('div', { class: 'panel-tools' }, h('h2', {}, `${month} 근태 현황`),
+  return h('section', { class: 'panel' }, h('div', { class: 'panel-tools' }, h('div', { class: 'title-count' }, h('h2', {}, `${month} 근태 현황`), h('span', { class: 'muted' }, `${rows.length}명`)),
     h('div', { class: 'filters' },
       inlineField('월', input('month', { type: 'month', value: month, onChange })),
       inlineField('부서', select('deptId', [['', '전체'], ...state.departments.map((d) => [d.id, d.name])], deptId, { onChange })),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: onlyRecorded, onChange: (event) => { view.set({ onlyRecorded: event.target.checked }); rerender() } }), '기록 있는 직원만'),
       button('CSV 내려받기', () => downloadText(`근태_${month}.csv`, attendanceCsv(state, { month, asOf: today }), 'text/csv;charset=utf-8')))),
-    h('p', { class: 'muted' }, `${rows.length}명 · 휴가는 ${today}까지 쓴 일수이고, 나머지는 횟수입니다.`),
     splitTable([
       { label: '이름', render: (r) => h('a', { href: `#/employee?id=${r.employee.id}` }, r.employee.name) },
       { label: '부서', render: (r) => departmentName(state, r.employee.deptId) },
@@ -119,7 +118,10 @@ export const renderAttendance = ({ store, state, params, today, rerender, naviga
     monthly: () => monthlyPanel(state, today, rerender),
     balance: () => balancePanel(state, today, rerender),
   }
+  // 표가 한 줄이라도 더 보이게, 표에 딸린 설명은 탭 오른쪽 빈자리에 둔다
+  const notes = { monthly: `휴가는 ${today}까지 쓴 일수이고, 나머지는 횟수입니다.`, balance: leaveRuleNote(state.settings.annualLeaveRule) }
   return h('div', { class: 'compact' },
-    h('div', { class: 'page-head with-tabs' }, h('h1', {}, '근태·휴가'), tabs(TABS, tab, (key) => navigate(`/attendance?tab=${key}`))),
+    h('div', { class: 'page-head with-tabs' }, h('h1', {}, '근태·휴가'), tabs(TABS, tab, (key) => navigate(`/attendance?tab=${key}`)),
+      notes[tab] ? h('p', { class: 'muted tabs-side head-note' }, notes[tab]) : null),
     panels[tab]())
 }

@@ -6,7 +6,7 @@ import { badge, button, createViewState, table } from '../components.js'
 import { clear, formatNumber, h } from '../dom.js'
 
 const TRAININGS_SHOWN = 5
-const RECORDS_SHOWN = 4
+const RECORDS_SHOWN = 3
 
 // 펼쳐 둔 칸. 시트에서 기록을 받아 다시 그려져도 남고, 다른 직원으로 가면 접힌다
 const view = createViewState({ employeeId: '', open: [] })
@@ -15,7 +15,7 @@ const toggleOpen = (key) => view.set({ open: isOpen(key) ? view.get().open.filte
 export const showRecordsOf = (employeeId) => { if (view.get().employeeId !== employeeId) view.set({ employeeId, open: [] }) }
 
 // 이 칸만 다시 그려서, 위에서 고치던 정보가 지워지지 않게 한다
-const foldPanel = ({ key, title, canOpen, openLabel, render }) => {
+const foldPanel = ({ key, title, note = null, canOpen, openLabel, render }) => {
   const body = h('div', {})
   const toggle = button('', () => { toggleOpen(key); draw() }, 'btn-small')
   const draw = () => {
@@ -24,11 +24,11 @@ const foldPanel = ({ key, title, canOpen, openLabel, render }) => {
     clear(body).append(render(isOpen(key)))
   }
   draw()
-  return h('section', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h2', {}, title), canOpen ? toggle : null), body)
+  return h('section', { class: 'panel' }, h('div', { class: 'panel-head' }, h('div', { class: 'title-count' }, h('h2', {}, title), note), canOpen ? toggle : null), body)
 }
 
-const recordPanel = ({ key, title, intro = null, rows, limit, columns, empty }) => foldPanel({
-  key, title, canOpen: rows.length > limit, openLabel: `모두 보기 (${rows.length}건)`,
+const recordPanel = ({ key, title, note, intro = null, rows, limit, columns, empty }) => foldPanel({
+  key, title, note, canOpen: rows.length > limit, openLabel: `모두 보기 (${rows.length}건)`,
   render: (open) => h('div', {}, intro, table(columns, open ? rows : rows.slice(0, limit), empty)),
 })
 
@@ -60,7 +60,7 @@ export const trainingPanel = (state, emp, training) => recordPanel({
 
 export const leavePanel = (state, emp, balance) => recordPanel({
   key: 'leave', title: '휴가', limit: RECORDS_SHOWN,
-  intro: h('p', { class: 'muted' }, `연차 기간 ${balance.periodStart} ~ ${balance.periodEnd} · 발생 ${formatNumber(balance.granted)}일 · 사용 ${formatNumber(balance.used)}일`),
+  note: h('span', { class: 'muted head-note' }, `연차 ${balance.periodStart} ~ ${balance.periodEnd} · 발생 ${formatNumber(balance.granted)}일 · 사용 ${formatNumber(balance.used)}일`),
   rows: newest(state.leaves, emp.id, 'startDate'), empty: '휴가 기록이 없습니다.',
   columns: [
     { label: '기간', render: (r) => (r.startDate === r.endDate ? r.startDate : `${r.startDate} ~ ${r.endDate}`) },

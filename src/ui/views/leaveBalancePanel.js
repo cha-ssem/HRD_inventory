@@ -10,7 +10,8 @@ const remainingCell = ({ remaining }) => (remaining < 0
   ? h('span', { class: 'warn-text' }, badge('초과', 'warn'), ' ', h('strong', {}, formatNumber(remaining)))
   : h('strong', {}, formatNumber(remaining)))
 
-const ruleText = (rule) => `규칙: 1년 미만 ${rule.firstYearMonthly ? '월 1일(최대 11일)' : '없음'}, 1년 이상 ${rule.base}일, ${rule.addEveryYears}년마다 1일 가산, 최대 ${rule.max}일. 회사 규정에 맞게 설정에서 바꿉니다.`
+export const leaveRuleNote = (rule) => [h('a', { href: '#/settings?tab=leave' }, '연차 규칙'),
+  `: 1년 미만 ${rule.firstYearMonthly ? '월 1일(최대 11일)' : '없음'}, 1년 이상 ${rule.base}일, ${rule.addEveryYears}년마다 1일 가산, 최대 ${rule.max}일`]
 
 export const balancePanel = (state, today, rerender) => {
   const { balanceDept, balanceSort } = view.get()
@@ -25,6 +26,5 @@ export const balancePanel = (state, today, rerender) => {
       { label: '사용', class: 'num', render: (r) => formatNumber(r.used) },
       { label: '잔여', class: 'num', render: remainingCell },
       { label: '연차 기간', render: (r) => `${r.periodStart} ~ ${r.periodEnd}` },
-    ], leaveBalances(state, today, { deptId: balanceDept, sort: balanceSort }), '조건에 맞는 직원이 없습니다.'),
-    h('p', { class: 'muted' }, ruleText(state.settings.annualLeaveRule)))
+    ], leaveBalances(state, today, { deptId: balanceDept, sort: balanceSort }), '조건에 맞는 직원이 없습니다.'))
 }
