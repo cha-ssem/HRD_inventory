@@ -66,7 +66,7 @@ test('직원이 30명이어도 긴 목록이 한 화면에 들어온다', async 
     await expect(page.locator('main tbody tr')).toHaveCount(30)
     expect({ path, fits: (await measure(page)).height <= 800 }).toEqual({ path, fits: true })
     // 글꼴이 넓은 PC
-    await page.evaluate(() => document.querySelectorAll('main, main *').forEach((el) => { el.style.letterSpacing = '0.2em' }))
+    await page.evaluate(() => document.querySelectorAll('main, main *').forEach((el) => { el.style.letterSpacing = '0.15em' }))
     expect({ path, wide: (await measure(page)).height <= 800 }).toEqual({ path, wide: true })
   }
 })

@@ -16,3 +16,18 @@ test('글꼴이 넓어도 입력 화면과 목록이 PC(1280×800)에서 스크�
     expect({ path, fits: height <= 800 }).toEqual({ path, fits: true })
   }
 })
+
+test('글꼴이 넓어도 모든 부서 상세가 스크롤 없이 보인다', async ({ page }) => {
+  await loadSample(page)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const depts = await page.evaluate(() => JSON.parse(localStorage.getItem('hr-web:v1')).departments.map(({ id, name }) => ({ id, name })))
+  for (const { id, name } of depts) {
+    await page.goto(`/#/departments?id=${id}`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`부서 현황: ${name}`)
+    const height = await page.evaluate(() => {
+      document.querySelectorAll('main, main *').forEach((el) => { el.style.letterSpacing = '0.15em' })
+      return document.documentElement.scrollHeight
+    })
+    expect({ name, fits: height <= 800 }).toEqual({ name, fits: true })
+  }
+})

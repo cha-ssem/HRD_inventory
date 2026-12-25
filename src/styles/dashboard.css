@@ -40,6 +40,12 @@
 /* 내용이 많은 부서 상세와 직원 상세는 한 줄 29px. 직원이 많은 부서(.dept-tight)만 26px로 더 촘촘히 */
 .compact .dept-main :is(th, td), .compact .person-main :is(th, td) { padding-block: 3px; }
 .dept-main .course-progress { padding-block: 5px; }
+.compact .dept-members :is(th, td) { padding-inline: 7px; }
+@media (min-width: 861px) {
+  /* 글꼴이 넓은 PC에서 긴 과정 이름이 두 줄로 꺾이지 않게 막대를 줄이고 이름 칸을 넓힌다 */
+  .dept-main .course-progress { grid-template-columns: minmax(0, 1fr) 56px max-content; column-gap: 10px; }
+  .dept-main .course-count { min-width: 5rem; }
+}
 .compact .dept-tight > .panel { padding-block: 10px; }
 .compact .dept-tight h2 { margin-bottom: 6px; }
 .compact .dept-tight :is(th, td) { padding-block: 1.5px; }
