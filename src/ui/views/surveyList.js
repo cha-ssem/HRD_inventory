@@ -3,20 +3,15 @@ import { cancelSurvey, resultView, setSurveyClosed, surveyList, surveyStatus } f
 import { badge, button, createViewState, section, table } from '../components.js'
 import { h } from '../dom.js'
 import { confirmDialog, runAction, toast } from '../feedback.js'
+import { copyLink, sharePanel } from './surveyShare.js'
 
 const TONE = { '응답 받는 중': 'ok', '마감일 지남': 'warn', 마감: 'muted', 취소: 'muted' }
-// results: { 설문 번호: 서버가 준 결과 }. busy: 서버 답을 기다리는 설문 번호
-const view = createViewState({ pickedId: '', results: {}, busy: '' })
+// shareId: 응답 링크 칸을 연 설문. results: { 설문 번호: 서버가 준 결과 }. busy: 서버 답을 기다리는 설문 번호
+const view = createViewState({ shareId: '', pickedId: '', results: {}, busy: '' })
 const onSurveyPage = () => window.location.hash.startsWith('#/survey')
 
-const copyLink = async (survey) => {
-  try {
-    await navigator.clipboard.writeText(survey.url)
-    toast('응답 링크를 복사했습니다. 메신저에 붙여 넣어 보내세요.')
-  } catch {
-    toast('복사하지 못했습니다. 제목을 눌러 열린 화면의 주소를 복사해 주세요.', 'error')
-  }
-}
+// 응답 링크 칸과 결과 칸은 한 번에 하나만 보여 준다
+export const showShare = (shareId) => view.set({ shareId, pickedId: '' })
 
 // 서버에 묻는 동안 버튼을 막고, 끝나면 다시 그린다
 const whileBusy = async (survey, rerender, work) => {
@@ -31,7 +26,7 @@ const redraw = (rerender) => (onSurveyPage() ? rerender() : undefined)
 
 const loadResult = async ({ sync, rerender }, survey) => {
   const result = await whileBusy(survey, rerender, () => sync.surveyResult(survey.formId))
-  if (result.ok) view.set({ pickedId: survey.id, results: { ...view.get().results, [survey.id]: result } })
+  if (result.ok) view.set({ shareId: '', pickedId: survey.id, results: { ...view.get().results, [survey.id]: result } })
   redraw(rerender)
 }
 
@@ -55,6 +50,7 @@ const rowActions = (context, survey) => {
   const disabled = Boolean(view.get().busy)
   return h('div', { class: 'row-actions' },
     button('링크 복사', () => copyLink(survey), 'btn-small'),
+    button('QR 보기', () => { showShare(survey.id); context.rerender() }, 'btn-small'),
     button(view.get().busy === survey.id ? '기다리는 중…' : '결과 가져오기', () => loadResult(context, survey), 'btn-small', { disabled }),
     survey.closed
       ? button('다시 받기', () => setOpen(context, survey, true), 'btn-small', { disabled })
@@ -92,9 +88,12 @@ const resultPanel = (survey, result) => {
 
 export const surveyPanel = (context) => {
   const surveys = surveyList(context.state)
-  const { pickedId, results } = view.get()
+  const { shareId, pickedId, results } = view.get()
   const picked = surveys.find((s) => s.id === pickedId && !s.cancelled)
+  const shared = surveys.find((s) => s.id === shareId && !s.cancelled)
+  const closeShare = () => { showShare(''); context.rerender() }
   return h('div', { class: 'survey-side' },
+    shared ? sharePanel(shared, context.today, closeShare) : null,
     section('만든 설문', table(columns(context), surveys, '만든 설문이 없습니다. 왼쪽에서 교육과정을 골라 만들어 주세요.')),
     picked && results[pickedId] ? resultPanel(picked, results[pickedId]) : null)
 }

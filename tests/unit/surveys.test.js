@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { fillNewLists } from '../../src/domain/defaults.js'
 import { stateProblem } from '../../src/domain/stateSchema.js'
 import {
-  addQuestion, addSurvey, averageOf, cancelSurvey, DEFAULT_QUESTIONS, isFormUrl, resultView, setSurveyClosed, surveyCourses, surveyDraft, surveyList, surveyStatus,
+  addQuestion, addSurvey, averageOf, cancelSurvey, DEFAULT_QUESTIONS, defaultQuestions, editQuestion, isFormUrl, resetDefaultQuestions, resultView, saveDefaultQuestions, setSurveyClosed, surveyCourses, surveyDraft, surveyList, surveyStatus,
 } from '../../src/domain/surveys.js'
+import { applyRecord, toTables } from '../../src/sync/records.js'
 import { baseState, makeCtx } from './helpers.js'
 
 const TODAY = '2026-12-25'
@@ -39,6 +40,43 @@ describe('설문 만들기', () => {
     expect(addQuestion([], { type: 'date', text: '언제' }, 'q').ok).toBe(false)
     expect(addQuestion(more.value, { type: 'text', text: '다음에 듣고 싶은 교육' }, 'q').error).toMatch(/같은/)
     expect(addQuestion(Array.from({ length: 12 }, (_, i) => ({ text: String(i) })), { type: 'text', text: '더' }, 'q').error).toMatch(/12개/)
+  })
+})
+
+describe('문항 고치기와 기본 문항', () => {
+  it('문구와 종류를 고치고, 원래 목록은 바꾸지 않는다', () => {
+    const { value } = editQuestion(DEFAULT_QUESTIONS, 'teacher', { type: 'text', text: ' 강사에게 바라는 점 ' })
+    expect(value[1]).toEqual({ id: 'teacher', type: 'text', text: '강사에게 바라는 점' })
+    expect(DEFAULT_QUESTIONS[1].type).toBe('scale')
+    expect(editQuestion(DEFAULT_QUESTIONS, 'teacher', DEFAULT_QUESTIONS[1]).ok).toBe(true)
+  })
+  it('빈칸, 60자 넘는 문항, 다른 문항과 같은 문구, 없는 문항은 막는다', () => {
+    const edit = (text, id = 'teacher') => editQuestion(DEFAULT_QUESTIONS, id, { type: 'scale', text })
+    expect(edit(' ').error).toMatch(/입력/)
+    expect(edit('가'.repeat(61)).error).toMatch(/60자/)
+    expect(edit(DEFAULT_QUESTIONS[0].text).error).toMatch(/같은/)
+    expect(edit('새 문구', '없음').ok).toBe(false)
+  })
+  it('기본 문항으로 저장하면 다음부터 나오고, 처음 문항으로 되돌릴 수 있다', () => {
+    expect(defaultQuestions(state)).toEqual(DEFAULT_QUESTIONS)
+    const mine = editQuestion(DEFAULT_QUESTIONS.slice(0, 2), 'content', { type: 'scale', text: '우리 문항' }).value
+    const saved = saveDefaultQuestions(state, mine, makeCtx()).state
+    expect(defaultQuestions(saved).map((q) => q.text)).toEqual(['우리 문항', DEFAULT_QUESTIONS[1].text])
+    expect(stateProblem(saved)).toBe('')
+    expect(saveDefaultQuestions(state, [], makeCtx()).ok).toBe(false)
+    const reset = resetDefaultQuestions(saved, makeCtx()).state
+    expect(defaultQuestions(reset)).toEqual(DEFAULT_QUESTIONS)
+    expect(stateProblem(reset)).toBe('')
+    expect(stateProblem({ ...saved, settings: { ...saved.settings, surveyQuestions: [{ id: 'a', type: 'file', text: '가' }] } })).toMatch(/문항/)
+  })
+  it('다른 PC에도 전해지고, 이 칸을 모르는 예전 화면이 보낸 설정으로는 지워지지 않는다', () => {
+    const saved = saveDefaultQuestions(state, DEFAULT_QUESTIONS.slice(0, 1), makeCtx()).state
+    const [record] = toTables(saved).settings
+    expect(defaultQuestions(applyRecord(state, 'settings', record))).toHaveLength(1)
+    const { surveyQuestions, ...old } = record
+    expect(surveyQuestions).toHaveLength(1)
+    expect(defaultQuestions(applyRecord(saved, 'settings', old))).toHaveLength(1)
+    expect(defaultQuestions(applyRecord(saved, 'settings', toTables(resetDefaultQuestions(saved, makeCtx()).state).settings[0]))).toEqual(DEFAULT_QUESTIONS)
   })
 })
 

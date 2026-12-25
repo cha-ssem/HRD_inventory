@@ -16,15 +16,45 @@ export const DEFAULT_QUESTIONS = [
 export const MAX_QUESTIONS = 12
 const MAX_QUESTION_TEXT = 60
 
+const isType = (type) => QUESTION_TYPES.some(([key]) => key === type)
+
+const questionProblem = (others, type, text) => {
+  if (!text) return '문항을 입력해 주세요.'
+  if (text.length > MAX_QUESTION_TEXT) return `문항은 ${MAX_QUESTION_TEXT}자 이내로 입력해 주세요.`
+  if (!isType(type)) return '문항 종류를 골라 주세요.'
+  return others.some((q) => q.text === text) ? '같은 문항이 있습니다.' : ''
+}
+
 export const addQuestion = (questions, { type, text }, id) => {
   const value = clean(text)
-  if (!value) return fail('추가할 문항을 입력해 주세요.')
-  if (value.length > MAX_QUESTION_TEXT) return fail(`문항은 ${MAX_QUESTION_TEXT}자 이내로 입력해 주세요.`)
-  if (!QUESTION_TYPES.some(([key]) => key === type)) return fail('문항 종류를 골라 주세요.')
-  if (questions.some((q) => q.text === value)) return fail('같은 문항이 있습니다.')
+  const problem = questionProblem(questions, type, value)
+  if (problem) return fail(problem)
   if (questions.length >= MAX_QUESTIONS) return fail(`문항은 ${MAX_QUESTIONS}개까지 넣을 수 있습니다.`)
   return { ok: true, value: [...questions, { id, type, text: value }] }
 }
+
+export const editQuestion = (questions, id, { type, text }) => {
+  const value = clean(text)
+  if (!questions.some((q) => q.id === id)) return fail('문항을 찾을 수 없습니다.')
+  const problem = questionProblem(questions.filter((q) => q.id !== id), type, value)
+  return problem ? fail(problem) : { ok: true, value: replaceById(questions, id, { type, text: value }) }
+}
+
+// 우리 회사의 기본 문항. 저장한 적이 없거나 처음 문항으로 되돌렸으면(빈 목록) 프로그램이 제공한 것을 쓴다
+export const hasOwnQuestions = (state) => Boolean(state.settings.surveyQuestions?.length)
+export const defaultQuestions = (state) => (hasOwnQuestions(state) ? state.settings.surveyQuestions : DEFAULT_QUESTIONS)
+
+export const isQuestionList = (list) => Array.isArray(list) && list.length <= MAX_QUESTIONS
+  && list.every((q) => Boolean(q) && typeof q.id === 'string' && isType(q.type) && typeof q.text === 'string' && q.text !== '')
+
+const saveQuestions = (state, surveyQuestions, ctx) => ok({ ...state, settings: { ...state.settings, surveyQuestions, updatedAt: ctx.now() } })
+export const saveDefaultQuestions = (state, questions, ctx) => {
+  if (!questions.length) return fail('기본으로 쓸 문항을 하나 이상 체크해 주세요.')
+  if (!isQuestionList(questions)) return fail('문항 형식이 올바르지 않습니다.')
+  return saveQuestions(state, questions.map(({ id, type, text }) => ({ id, type, text })), ctx)
+}
+// 다른 PC에서도 되돌아가도록 지우지 않고 빈 목록으로 남긴다
+export const resetDefaultQuestions = (state, ctx) => saveQuestions(state, [], ctx)
 
 // 최근에 끝난 과정부터. 기간이 없는 과정은 뒤에
 export const surveyCourses = (state) => state.courses.filter((c) => c.active)

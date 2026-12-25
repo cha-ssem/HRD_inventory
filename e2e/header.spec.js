@@ -16,7 +16,7 @@ const linkRows = (page, selector) => page.locator(selector).evaluateAll((links) 
 test('메뉴 순서와 묶음, 지금 화면 표시', async ({ page }) => {
   await page.goto('/#/departments')
   await expect(page.locator('.nav-group').nth(0).getByRole('link')).toHaveText(['인사관리 대시보드', '직원 관리', '부서 현황', '근태·휴가', '증명서'])
-  await expect(page.locator('.nav-group').nth(1).getByRole('link')).toHaveText(['교육과정 대시보드', '교육 이력', '설문', '역량 평가', '보고서'])
+  await expect(page.locator('.nav-group').nth(1).getByRole('link')).toHaveText(['교육과정 대시보드', '교육 이력', '설문 설정', '역량 평가', '보고서'])
   await expect(page.locator('.topbar [aria-current=page]')).toHaveText('부서 현황')
   await page.locator('.topbar').getByRole('link', { name: '설정', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('설정')
@@ -56,6 +56,19 @@ test('어느 폭에서도 메뉴가 화면 밖으로 나가지 않고, PC에서�
       const boxes = [...document.querySelectorAll('.nav a')].map((a) => a.getBoundingClientRect())
       return { right: Math.max(...boxes.map((b) => b.right)), rows: new Set(boxes.map((b) => Math.round(b.top))).size }
     })
+    // 메뉴 글자의 양 끝이 아래 내용의 양 끝과 맞는다
+    const edge = await page.evaluate(() => {
+      const main = document.querySelector('main')
+      const style = getComputedStyle(main)
+      const box = main.getBoundingClientRect()
+      const links = [...document.querySelectorAll('.nav a')]
+      const pad = parseFloat(getComputedStyle(links[0]).paddingLeft)
+      return {
+        left: Math.round(links[0].getBoundingClientRect().left + pad - box.left - parseFloat(style.paddingLeft)),
+        right: Math.round(links.at(-1).getBoundingClientRect().right - pad - box.right + parseFloat(style.paddingRight)),
+      }
+    })
+    expect({ width, left: Math.abs(edge.left) <= 1, right: Math.abs(edge.right) <= 1 }).toEqual({ width, left: true, right: true })
     expect({ width, fits: right <= width, oneRow: width <= 860 || rows === 1 }).toEqual({ width, fits: true, oneRow: true })
     if (process.env.OUT && [390, 900, 1280].includes(width)) await page.screenshot({ path: `${process.env.OUT}nav${width}.png`, clip: { x: 0, y: 0, width, height: 190 } })
   }

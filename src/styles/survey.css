@@ -1,15 +1,25 @@
 /* 설문: 왼쪽 만들기, 오른쪽 목록과 결과 */
-.survey-layout { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 12px; align-items: start; }
-.survey-side { display: grid; gap: 12px; min-width: 0; }
+.survey-layout { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 12px; align-items: start; }
+.survey-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .compact .survey-layout .panel { margin: 0; }
 .survey-layout .field { margin-bottom: 8px; }
 .survey-layout .field :is(input, select) { width: 100%; }
+.survey-target { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 0 10px; }
 .survey-questions { display: grid; gap: 4px; margin: 0 0 8px; padding: 0; border: 0; }
 .survey-questions legend { padding: 0; margin-bottom: 4px; color: var(--muted); font-size: 0.86rem; }
 .survey-questions .check { align-items: start; font-size: 0.95rem; }
 .survey-add { display: grid; grid-template-columns: minmax(0, 1fr) 104px auto; gap: 6px; margin-top: 4px; }
 .survey-add :is(input, select) { width: 100%; min-width: 0; padding: 5px 8px; font-size: 0.92rem; }
-.survey-note { margin: 0 0 8px; }
+.survey-question { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.btn.survey-edit-button { flex: none; padding: 1px 7px; border-color: transparent; background: none; color: var(--blue); font-size: 0.86rem; }
+.btn.survey-edit-button:hover { background: var(--blue-soft); }
+.survey-edit { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; padding: 6px; border-radius: 8px; background: var(--blue-soft); }
+.survey-edit input { grid-column: 1 / -1; }
+.survey-edit :is(input, select) { width: 100%; min-width: 0; padding: 4px 8px; font-size: 0.92rem; }
+.survey-defaults { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.survey-defaults .muted { font-size: 0.82rem; }
+.survey-note { margin: 0 0 8px; font-size: 0.86rem; }
+.survey-question .muted { white-space: nowrap; }
 .compact .survey-side td { vertical-align: middle; }
 .survey-side .row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .survey-side .survey-title { white-space: normal; }
@@ -20,3 +30,20 @@
 @media (max-width: 1099px) { .survey-layout { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 860px) { .survey-opinions { grid-template-columns: minmax(0, 1fr); } }
 .survey-side .nowrap { white-space: nowrap; }
+
+.survey-side td .btn { white-space: nowrap; }
+@media (min-width: 1100px) {
+  .survey-side td .row-actions { flex-wrap: nowrap; gap: 4px; }
+  .survey-side td .btn { padding-inline: 7px; }
+}
+
+/* 응답 주소와 QR 코드 */
+.survey-share { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 18px; align-items: center; }
+.survey-share .qr { display: block; width: 168px; height: 168px; border: 1px solid var(--line); border-radius: 8px; }
+.survey-share p { margin: 0 0 8px; }
+.survey-share .survey-url { width: 100%; margin-bottom: 10px; padding: 6px 10px; font-size: 0.92rem; text-overflow: ellipsis; }
+.qr-dialog { width: min(92vw, 640px); max-width: none; text-align: center; }
+.qr-dialog h2 { margin: 0 0 8px; }
+.qr-dialog .qr { display: block; width: min(100%, 66vh); margin: 0 auto; }
+.qr-dialog p { margin: 4px 0 14px; font-size: 1.1rem; }
+@media (max-width: 560px) { .survey-share { grid-template-columns: minmax(0, 1fr); } }

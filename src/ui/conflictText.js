@@ -10,7 +10,7 @@ const FIELD_LABELS = {
   mandatory: '의무교육', requiredHours: '연간 필요 시간', targetDeptIds: '대상 부서', competencyIds: '키우는 역량', employeeId: '직원', courseId: '교육과정',
   date: '날짜', completed: '이수', note: '메모', cancelled: '취소', type: '종류', leaveTypeId: '휴가 종류', startDate: '시작일',
   endDate: '종료일', days: '일수', unit: '단위', deductsAnnual: '연차 차감', scaleMax: '평가 척도', cycleId: '평가 회차',
-  competencyId: '역량', score: '점수', comment: '의견', ranks: '직급 목록', annualLeaveRule: '연차 규칙', company: '회사 정보', logo: '회사 로고',
+  competencyId: '역량', score: '점수', comment: '의견', ranks: '직급 목록', annualLeaveRule: '연차 규칙', company: '회사 정보', logo: '회사 로고', surveyQuestions: '설문 기본 문항',
   number: '발급 번호', issuedOn: '발급일', purpose: '용도', submitTo: '제출처', content: '증명서 내용', dueDate: '마감일', closed: '마감', questions: '문항', url: '응답 주소', editUrl: '폼 주소', formId: '폼 번호',
 }
 
@@ -38,6 +38,7 @@ const REFERENCES = {
   ranks: (state, v) => v.join(', '),
   annualLeaveRule: (state, v) => ruleText(v),
   logo: () => '(그림)',
+  surveyQuestions: (state, v) => v.map((q) => q.text).join(', ') || '(처음 문항)',
   company: (state, v) => [v.name, v.ceo, v.address, v.phone, v.industry].filter(Boolean).join(' · '),
 }
 

@@ -11,11 +11,11 @@ const DATA_TABLES = LIST_TABLES.filter((t) => t !== 'leaveTypes')
 
 export const versionOf = (record) => String(record?.updatedAt ?? record?.createdAt ?? '')
 
-// 직급 목록, 연차 규칙, 회사 정보와 로고는 설정 기록 하나로 주고받는다
+// 직급 목록, 연차 규칙, 회사 정보와 로고, 설문 기본 문항은 설정 기록 하나로 주고받는다
 const pickSet = (from, keys) => Object.fromEntries(keys.filter((key) => from[key] !== undefined).map((key) => [key, from[key]]))
-const COMPANY_KEYS = ['company', 'logo']
+const OPTIONAL_KEYS = ['company', 'logo', 'surveyQuestions']
 const settingsRecord = (state) => ({
-  id: SETTINGS_ID, ranks: state.ranks, annualLeaveRule: state.settings.annualLeaveRule, ...pickSet(state.settings, COMPANY_KEYS), updatedAt: state.settings.updatedAt ?? '',
+  id: SETTINGS_ID, ranks: state.ranks, annualLeaveRule: state.settings.annualLeaveRule, ...pickSet(state.settings, OPTIONAL_KEYS), updatedAt: state.settings.updatedAt ?? '',
 })
 
 export const toTables = (state) => ({
@@ -47,8 +47,8 @@ const upsert = (list, record) => {
 
 export const applyRecord = (state, table, record) => {
   if (table !== SETTINGS_TABLE) return { ...state, [table]: upsert(state[table], record) }
-  // 회사 정보나 로고를 모르는 예전 화면이 보낸 설정에는 그 칸이 없다. 그때는 이 PC 것을 지우지 않는다
-  return { ...state, ranks: record.ranks, settings: { ...state.settings, annualLeaveRule: record.annualLeaveRule, ...pickSet(record, COMPANY_KEYS), updatedAt: record.updatedAt } }
+  // 나중에 생긴 칸(회사 정보, 로고, 설문 문항)을 모르는 예전 화면이 보낸 설정에는 그 칸이 없다. 그때는 이 PC 것을 지우지 않는다
+  return { ...state, ranks: record.ranks, settings: { ...state.settings, annualLeaveRule: record.annualLeaveRule, ...pickSet(record, OPTIONAL_KEYS), updatedAt: record.updatedAt } }
 }
 
 const localOf = (state, table, id) => (table === SETTINGS_TABLE ? settingsRecord(state) : state[table].find((r) => r.id === id))

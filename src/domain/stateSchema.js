@@ -2,7 +2,7 @@
 import { isValidDate } from './dates.js'
 import { STATE_VERSION } from './defaults.js'
 import { isLogo } from './logo.js'
-import { isFormUrl } from './surveys.js'
+import { isFormUrl, isQuestionList } from './surveys.js'
 
 const text = (v) => typeof v === 'string' && v.length > 0
 const anyText = (v) => typeof v === 'string'
@@ -68,5 +68,6 @@ export const stateProblem = (state) => {
   if (!rule || typeof rule !== 'object') return '연차 규칙 설정이 없습니다.'
   if (state.settings.company !== undefined && !company(state.settings.company)) return '회사 정보 형식이 다릅니다.'
   if (state.settings.logo !== undefined && !isLogo(state.settings.logo)) return '회사 로고 형식이 다릅니다.'
+  if (state.settings.surveyQuestions !== undefined && !isQuestionList(state.settings.surveyQuestions)) return '설문 기본 문항 형식이 다릅니다.'
   return rankProblem(state) || LISTS.map((spec) => listProblem(state, spec)).find(Boolean) || ''
 }
