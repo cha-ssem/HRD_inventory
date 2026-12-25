@@ -562,4 +562,5 @@ API 키·접속 키는 대화창, 문서, 코드에 쓰지 않는다.
 - 수료증으로 기록은 위쪽 여백만 맞췄다. 사진을 가려야 해서 사진 크기는 줄이지 않는다.
 - 샘플 28명 기준 수강 기록과 의무교육 점검이 PC(1280×800)에서 스크롤 없이 보인다 (자동 검사, 모두 미이수인 해 포함).
 - 파일: src/domain/peopleGroups.js, src/ui/views/mandatoryView.js (새 파일), trainingView.js, courseProgress.js (progressBar), dashboard.css.
-- 규칙 검사 378개(3개 추가), 화면 검사 97개(5개 추가), 빌드 통과. Apps Script 재배포는 필요 없다.
+- 첫 배포는 GitHub 컴퓨터의 넓은 한글 글꼴 때문에 11px 넘쳐 막혔다. 줄이 꺾이지 않게 고치고, 글자를 넓혀 재는 검사(wide-font.spec.js)를 넣었다.
+- 규칙 검사 378개(3개 추가), 화면 검사 98개(6개 추가), 빌드 통과. Apps Script 재배포는 필요 없다.

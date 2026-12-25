@@ -65,7 +65,8 @@
 .compact .record-list .filters { margin-bottom: 8px; }
 .compact .record-list p { margin: 0 0 6px; }
 .compact .record-list td { padding-block: 3px; vertical-align: middle; }
-.compact .record-list .more { margin-top: 8px; }
+.compact .record-list .more { margin-top: 6px; }
+.compact .record-list .more .btn { padding: 3px 12px; }
 .compact .today-list li { padding: 2px 0; }
 .panel-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
 .compact .panel-tools h2, .panel-tools .filters { margin: 0; }
@@ -93,12 +94,12 @@
   .entry-layout.training-entry { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 }
 @media (min-width: 1100px) {
-  /* 찾기 조건 다섯 개를 한 줄에 */
-  .training-entry .record-list .filters { flex-wrap: nowrap; gap: 8px; }
-  .training-entry .record-list .filters .field { flex: 1 1 0; min-width: 0; }
-  .training-entry .record-list .filters .field:has([type=date]) { flex: 0 0 138px; }
-  .training-entry .record-list .filters :is(input, select) { width: 100%; min-width: 0; }
-  .training-entry .record-list .filters .btn { flex: none; padding-inline: 10px; }
+  /* 찾기 조건을 한 줄에. 한글 글꼴이 넓은 PC에서도 두 줄로 꺾이지 않게 한다 */
+  .entry-layout .record-list .filters { flex-wrap: nowrap; gap: 8px; }
+  .entry-layout .record-list .filters .field { flex: 1 1 0; min-width: 0; max-width: 220px; }
+  .entry-layout .record-list .filters .field:has([type=date]) { flex: 0 0 138px; }
+  .entry-layout .record-list .filters :is(input, select) { width: 100%; min-width: 0; }
+  .entry-layout .record-list .filters .btn { flex: none; padding-inline: 10px; }
 }
 
 /* 휴가: 그래프와 명단을 나란히 */

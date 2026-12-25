@@ -1,0 +1,17 @@
+// 한글 글꼴이 넓은 PC에서도 입력 화면이 한 화면에 들어오는지, 글자 간격을 넓혀 확인한다
+import { expect, test } from '@playwright/test'
+import { loadSample } from './helpers.js'
+
+test('글꼴이 넓어도 입력 화면이 PC(1280×800)에서 스크롤 없이 보인다', async ({ page }) => {
+  await loadSample(page)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  for (const [path, name] of [['/attendance', '근태 입력'], ['/attendance?tab=leave', '휴가 입력'], ['/training', '수강 기록 입력']]) {
+    await page.goto(`/#${path}`)
+    await expect(page.getByRole('form', { name })).toBeVisible()
+    const height = await page.evaluate(() => {
+      document.querySelectorAll('main, main *').forEach((el) => { el.style.letterSpacing = '0.15em' })
+      return document.documentElement.scrollHeight
+    })
+    expect({ path, fits: height <= 800 }).toEqual({ path, fits: true })
+  }
+})

@@ -28,7 +28,7 @@ const employeeChecks = (state) => {
     onChange: (event) => applyFilter(event.target.value), 'aria-label': '직원 부서 거르기', 'data-notify': '1',
   })
   return h('div', {},
-    h('div', { class: 'actions' }, h('span', { class: 'field-label' }, '직원 (여러 명 가능)'), deptFilter, button('모두 선택', () => toggleAll(true), 'btn-small'), button('모두 해제', () => toggleAll(false), 'btn-small')),
+    h('div', { class: 'actions' }, h('span', { class: 'field-label' }, '직원'), deptFilter, button('모두 선택', () => toggleAll(true), 'btn-small'), button('모두 해제', () => toggleAll(false), 'btn-small')),
     group)
 }
 
@@ -58,7 +58,7 @@ const recordForm = (state, store, today) => {
     h('div', { class: 'grid' },
       field('교육과정', select('courseId', [['', '선택'], ...courses], '', { required: true })),
       field('교육일', input('date', { type: 'date', value: today, required: true })),
-      field('이수 시간', input('hours', { type: 'number', min: '0', step: '0.5' }), '비우면 과정 시간'),
+      field('이수 시간', input('hours', { type: 'number', min: '0', step: '0.5', placeholder: '비우면 과정 시간' })),
       field('이수 여부', h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'completed', checked: true }), '이수')),
       field('메모', input('note', { maxlength: 100 }))),
     employeeChecks(state),
