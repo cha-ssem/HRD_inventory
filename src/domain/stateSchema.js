@@ -1,6 +1,7 @@
 // 저장 데이터·백업 파일의 항목 검사 (2-0 리뷰 M1). 예전 형식과 맞도록 시각·사용 여부 같은 나중에 생긴 값은 검사하지 않는다.
 import { isValidDate } from './dates.js'
 import { STATE_VERSION } from './defaults.js'
+import { isLogo } from './logo.js'
 
 const text = (v) => typeof v === 'string' && v.length > 0
 const anyText = (v) => typeof v === 'string'
@@ -13,8 +14,10 @@ const listIfAny = (v) => v === undefined || Array.isArray(v)
 const dateIfAny = (v) => v === undefined || v === '' || isValidDate(v)
 
 const texts = (keys) => (v) => Boolean(v) && typeof v === 'object' && keys.every((key) => anyText(v[key]))
-const company = texts(['name', 'ceo', 'address', 'phone'])
-const issued = (v) => Boolean(v) && text(v.name) && date(v.hireDate) && dateIfAny(v.leaveDate) && company(v.company)
+const companyTexts = texts(['name', 'ceo', 'address', 'phone'])
+const company = (v) => companyTexts(v) && (v.industry === undefined || anyText(v.industry))
+const issuer = (v) => v === undefined || texts(['dept', 'name'])(v)
+const issued = (v) => Boolean(v) && text(v.name) && date(v.hireDate) && dateIfAny(v.leaveDate) && company(v.company) && issuer(v.issuer)
 
 // 나중에 생겨서 예전 데이터에는 없을 수 있는 목록
 const NEW_LISTS = ['issuances']
@@ -62,5 +65,6 @@ export const stateProblem = (state) => {
   const rule = state.settings?.annualLeaveRule
   if (!rule || typeof rule !== 'object') return '연차 규칙 설정이 없습니다.'
   if (state.settings.company !== undefined && !company(state.settings.company)) return '회사 정보 형식이 다릅니다.'
+  if (state.settings.logo !== undefined && !isLogo(state.settings.logo)) return '회사 로고 형식이 다릅니다.'
   return rankProblem(state) || LISTS.map((spec) => listProblem(state, spec)).find(Boolean) || ''
 }

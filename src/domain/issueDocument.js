@@ -20,6 +20,8 @@ const periodRows = ({ type, issuedOn, content: { hireDate, leaveDate } }) => {
   return [[type === EMPLOYMENT ? '재직 기간' : '근무 기간', `${koreanDate(hireDate)} ~ ${leaveDate ? koreanDate(leaveDate) : '현재'} (${duration})`]]
 }
 
+const issuerText = ({ content: { issuer } }) => (issuer ? [issuer.dept, issuer.name].filter(Boolean).join(' ') : '')
+
 // extras: 저장하지 않고 인쇄에만 쓰는 { birth, address }. 빈 줄은 적지 않는다
 export const documentRows = (record, { birth = '', address = '' } = {}) => [
   ['성명', record.content.name],
@@ -27,6 +29,7 @@ export const documentRows = (record, { birth = '', address = '' } = {}) => [
   ['주소', address.trim()],
   ...ISSUE_ITEMS.map(([key, label]) => [label, record.content[key] ?? '']),
   ...periodRows(record),
+  ['발급자', issuerText(record)],
   ['용도', record.purpose],
   ['제출처', record.submitTo],
 ].filter(([, value]) => value)

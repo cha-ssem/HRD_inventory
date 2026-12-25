@@ -3,8 +3,9 @@ import logoUrl from '../../assets/barcode-logo-black.png'
 import { button } from '../components.js'
 import { downloadText, h } from '../dom.js'
 
-export const docHeader = (title, details) => h('header', { class: 'doc-head' },
-  h('div', { class: 'doc-title' }, h('img', { src: logoUrl, alt: '', width: 36, height: 36 }), h('h2', {}, title)),
+// logo: 회사 로고. 없으면 프로그램 로고
+export const docHeader = (title, details, logo = '') => h('header', { class: 'doc-head' },
+  h('div', { class: 'doc-title' }, logo ? h('img', { class: 'doc-logo', src: logo, alt: '' }) : h('img', { src: logoUrl, alt: '', width: 36, height: 36 }), h('h2', {}, title)),
   h('table', { class: 'doc-approval', 'aria-label': '결재' },
     h('thead', {}, h('tr', {}, ['작성', '검토', '승인'].map((label) => h('th', {}, label)))),
     h('tbody', {}, h('tr', {}, ['', '', ''].map(() => h('td', {}))))),
@@ -24,7 +25,9 @@ export const docBlock = (title, ...children) => h('section', { class: 'doc-block
 export const rateText = (rate) => (rate === null ? '-' : `${rate}%`)
 
 // 인쇄 창의 「PDF로 저장」 파일 이름이 문서 이름이 되도록 잠시 제목을 바꾼다
-export const printDoc = (name) => {
+export const printDoc = async (name) => {
+  // 방금 그린 로고가 빠진 채 찍히지 않도록 그림이 준비된 뒤 인쇄한다
+  await Promise.all([...document.querySelectorAll('.doc img')].map((img) => img.decode().catch(() => null)))
   const title = document.title
   document.title = name
   window.addEventListener('afterprint', () => { document.title = title }, { once: true })

@@ -1,11 +1,12 @@
 // 증명서 → 발급 대장: 찾기, 다시 인쇄, 취소
 import { cancelIssuance, duplicateNumbers, ISSUE_TYPES, searchIssuances } from '../../domain/issuances.js'
+import { logoOf } from '../../domain/logo.js'
 import {
   badge, button, createViewState, input, section, select, table,
 } from '../components.js'
 import { h } from '../dom.js'
 import { confirmDialog, runAction } from '../feedback.js'
-import { extraFields, issueDoc, NO_EXTRAS, printIssue } from './issueDoc.js'
+import { extraFields, issueDoc, NO_EXTRAS, printIssue, sizeButton } from './issueDoc.js'
 
 const view = createViewState({ query: '', type: '', year: '' })
 // 다시 인쇄할 때 적은 생년월일·주소. 다른 화면으로 가면 지운다
@@ -17,11 +18,11 @@ const cancel = async (store, record) => {
   if (yes) runAction(store, (s, ctx) => cancelIssuance(s, record.id, ctx), '발급을 취소했습니다.')
 }
 
-const reprintPanel = ({ navigate }, record) => {
-  const box = { doc: issueDoc(record, extras.get()) }
+const reprintPanel = ({ state, navigate }, record) => {
+  const box = { doc: issueDoc(record, extras.get(), logoOf(state)) }
   const change = (patch) => {
     extras.set(patch)
-    const next = issueDoc(record, extras.get())
+    const next = issueDoc(record, extras.get(), logoOf(state))
     box.doc.replaceWith(next)
     box.doc = next
   }
@@ -31,6 +32,7 @@ const reprintPanel = ({ navigate }, record) => {
       h('p', { class: 'muted' }, '발급할 때의 내용 그대로 인쇄합니다. 생년월일과 주소는 저장하지 않아 필요하면 새로 적습니다.'),
       extraFields(extras.get(), change),
       h('div', { class: 'actions' },
+        sizeButton(),
         button('대장으로', () => navigate('/issue?tab=ledger')),
         button('인쇄 · PDF로 저장', () => printIssue(record), 'btn-primary'))),
     box.doc)

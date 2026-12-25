@@ -30,7 +30,7 @@ const diffTable = (state, conflict, current) => {
 
 // 지금 화면의 기록(시트에서 받은 최신)과 비교한다. 없으면 보관한 시트 내용과 비교한다.
 const currentOf = (state, conflict) => {
-  if (conflict.table === 'settings') return { id: 'settings', ranks: state.ranks, annualLeaveRule: state.settings.annualLeaveRule, company: state.settings.company }
+  if (conflict.table === 'settings') return { id: 'settings', ranks: state.ranks, annualLeaveRule: state.settings.annualLeaveRule, company: state.settings.company, logo: state.settings.logo }
   return state[conflict.table]?.find((r) => r.id === conflict.id) ?? conflict.theirs
 }
 

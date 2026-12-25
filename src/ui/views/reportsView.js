@@ -1,5 +1,6 @@
 // 보고서 (Step 5): 법정 의무교육 대장, 월간 인사 보고서, 근속·퇴사(tenureView.js)
 import { monthOf, recentMonths, yearOf } from '../../domain/dates.js'
+import { logoOf } from '../../domain/logo.js'
 import { mandatoryStatus } from '../../domain/mandatory.js'
 import { ledgerCsv, mandatoryLedger } from '../../domain/mandatoryLedger.js'
 import { monthlyReport, monthlyReportCsv } from '../../domain/monthlyReport.js'
@@ -19,7 +20,7 @@ const ledgerDoc = (state, ledger, today) => {
   const { course, year, rows, summary } = ledger
   const depts = course.targetDeptIds.length ? course.targetDeptIds.map((id) => departmentName(state, id)).join(', ') : '전체'
   return h('article', { class: 'doc doc-ledger', 'aria-label': '법정 의무교육 대장' },
-    docHeader(`${year}년 법정 의무교육 대장: ${course.title}`, [`연간 필요 시간 ${formatNumber(course.requiredHours)}시간`, `대상 부서 ${depts}`, `작성일 ${today}`]),
+    docHeader(`${year}년 법정 의무교육 대장: ${course.title}`, [`연간 필요 시간 ${formatNumber(course.requiredHours)}시간`, `대상 부서 ${depts}`, `작성일 ${today}`], logoOf(state)),
     docStats([['targets', '대상', `${summary.targets}명`], ['done', '이수', `${summary.done}명`], ['incomplete', '미이수', `${summary.incomplete}명`], ['rate', '이수율', rateText(summary.rate)]]),
     docTable('명단', ['번호', '부서', '사번', '이름', '직급', '교육일', '이수 시간', '이수 여부', '서명', '비고'], rows.map((row, i) => [
       i + 1, departmentName(state, row.employee.deptId), row.employee.empNo, row.employee.name, row.employee.rank,
@@ -63,7 +64,7 @@ const monthlyDoc = (state, r, today) => {
   const [year, month] = r.month.split('-').map(Number)
   const { headcount, training } = r
   return h('article', { class: 'doc doc-monthly', 'aria-label': '월간 인사 보고서' },
-    docHeader(`${year}년 ${month}월 인사 보고서`, [r.partial ? `${r.asOf} 현재` : `월말(${r.asOf}) 기준`, `작성일 ${today}`]),
+    docHeader(`${year}년 ${month}월 인사 보고서`, [r.partial ? `${r.asOf} 현재` : `월말(${r.asOf}) 기준`, `작성일 ${today}`], logoOf(state)),
     docBlock('1. 인원',
       docStats([['total', '재직 인원', `${headcount.total}명`], ['change', '전월 대비', `${signed(headcount.change)}명`], ['joined', '입사', `${r.joined.length}명`], ['left', '퇴사', `${r.left.length}명`]]),
       h('div', { class: 'doc-cols' },

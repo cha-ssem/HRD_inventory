@@ -1,15 +1,27 @@
 // 증명서 문서 모양과, 저장하지 않고 인쇄에만 쓰는 생년월일·주소 칸
 import { documentRows, koreanDate, statementOf } from '../../domain/issueDocument.js'
-import { field, input } from '../components.js'
+import { button, createViewState, field, input } from '../components.js'
 import { h } from '../dom.js'
 import { printDoc } from './reportParts.js'
 
 export const NO_EXTRAS = { birth: '', address: '' }
 
-export const issueDoc = (record, extras) => {
+// 화면에서는 A4 한 장이 다 보이게 줄여 보여 준다. 크게 보기는 실제 크기에 가깝다
+const size = createViewState({ large: false })
+const sizeLabel = () => (size.get().large ? '한 장 보기' : '크게 보기')
+
+export const sizeButton = () => button(sizeLabel(), (event) => {
+  size.set({ large: !size.get().large })
+  event.target.textContent = sizeLabel()
+  document.querySelector('.issue-doc')?.classList.toggle('issue-large', size.get().large)
+}, 'issue-size')
+
+// logo는 발급 기록에 남기지 않고 지금 설정의 것을 쓴다
+export const issueDoc = (record, extras, logo) => {
   const { company } = record.content
-  return h('article', { class: 'doc issue-doc', 'aria-label': '증명서' },
+  return h('article', { class: `doc issue-doc ${size.get().large ? 'issue-large' : ''}`, 'aria-label': '증명서' },
     h('p', { class: 'issue-number' }, record.number ? `제${record.number}호` : '미리보기 (번호는 발급할 때 붙습니다)'),
+    logo ? h('img', { class: 'issue-logo', src: logo, alt: '' }) : null,
     h('h2', {}, record.type),
     h('table', { class: 'doc-table' }, h('tbody', {}, documentRows(record, extras).map(([label, value]) =>
       h('tr', {}, h('th', { scope: 'row' }, label), h('td', {}, value))))),

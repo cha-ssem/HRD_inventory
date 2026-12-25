@@ -166,7 +166,7 @@ const SAMPLE_ISSUES = [
   [3, '재직증명서', ['dept', 'rank'], '관공서 제출용', ''],
 ]
 const buildIssuances = (state, today, ctx) => {
-  const company = { name: '가상제조 주식회사(예시)', ceo: '홍길동', address: '가상시 예시구 샘플로 1', phone: '000-0000-0000' }
+  const company = { name: '가상제조 주식회사(예시)', ceo: '홍길동', address: '가상시 예시구 샘플로 1', phone: '000-0000-0000', industry: '제조업' }
   const issued = SAMPLE_ISSUES.reduce((s, [index, type, items, purpose, submitTo]) =>
     must(createIssuance(s, { employeeId: s.employees[index].id, type, items, purpose, submitTo }, today, ctx)), must(updateCompany(state, company, ctx)))
   return must(cancelIssuance(issued, issued.issuances[2].id, ctx))

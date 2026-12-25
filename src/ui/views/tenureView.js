@@ -1,12 +1,13 @@
 // 보고서 「근속·퇴사」 탭 (Step 6-2)
+import { logoOf } from '../../domain/logo.js'
 import { tenureCsv, tenureReport, tenureText } from '../../domain/tenure.js'
 import { h } from '../dom.js'
 import { docActions, docBlock, docHeader, docStats, docTable, rateText } from './reportParts.js'
 
 const bandTable = (label, bands) => docTable(label, ['근속 기간', '인원', '비율'], bands.map((b) => [b.label, b.count, rateText(b.share)]))
 
-const tenureDoc = (r, today) => h('article', { class: 'doc doc-monthly', 'aria-label': '근속·퇴사 분석' },
-  docHeader('근속·퇴사 분석', [`${today} 기준`]),
+const tenureDoc = (r, today, logo) => h('article', { class: 'doc doc-monthly', 'aria-label': '근속·퇴사 분석' },
+  docHeader('근속·퇴사 분석', [`${today} 기준`], logo),
   docStats([
     ['headcount', '재직 인원', `${r.headcount}명`], ['average', '평균 근속', tenureText(r.averageMonths)],
     ['left', `${r.years[0].year}년 퇴사`, `${r.years[0].left}명`], ['rate', `${r.years[0].year}년 퇴사율`, rateText(r.years[0].rate)],
@@ -24,5 +25,5 @@ const tenureDoc = (r, today) => h('article', { class: 'doc doc-monthly', 'aria-l
 
 export const tenurePanel = ({ state, today }) => [
   h('div', { class: 'filters no-print' }, docActions(`근속_퇴사_분석_${today}`, () => tenureCsv(state, today))),
-  tenureDoc(tenureReport(state, today), today),
+  tenureDoc(tenureReport(state, today), today, logoOf(state)),
 ]

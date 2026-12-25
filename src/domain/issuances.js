@@ -27,11 +27,29 @@ export const availableTypes = (emp, today) => {
   return hasLeft(emp, today) ? [CAREER, RETIREMENT] : [EMPLOYMENT, CAREER]
 }
 
-const contentOf = (state, emp, items, today) => {
-  const values = { dept: departmentName(state, emp.deptId), rank: emp.rank, job: emp.job ?? '', employmentType: emp.employmentType ?? '' }
+// 고른 문구가 넘어오지 않으면 직원 정보의 직무를 쓴다
+const jobTextOf = (emp, input) => (input.jobText === undefined ? emp.job ?? '' : clean(input.jobText))
+
+// 발급자는 경영지원 업무를 하는 사람만. 부서나 직무 이름에 이 낱말이 있으면 그렇게 본다
+const SUPPORT_WORDS = ['경영지원', '경영관리', '인사', '총무', '회계']
+const doesSupport = (state, emp) =>
+  SUPPORT_WORDS.some((word) => departmentName(state, emp.deptId).includes(word) || (emp.job ?? '').includes(word))
+
+export const issuerCandidates = (state) =>
+  state.employees.filter((e) => e.status !== '퇴사' && doesSupport(state, e)).toSorted((a, b) => a.name.localeCompare(b.name, 'ko'))
+
+const issuerOf = (state, id) => {
+  const emp = id ? issuerCandidates(state).find((e) => e.id === id) : null
+  return emp ? { issuer: { dept: departmentName(state, emp.deptId), name: emp.name } } : {}
+}
+
+const contentOf = (state, emp, input, today) => {
+  const items = input.items ?? []
+  const { industry, ...company } = companyOf(state)
+  const values = { dept: departmentName(state, emp.deptId), rank: emp.rank, job: jobTextOf(emp, input), employmentType: emp.employmentType ?? '' }
   const chosen = ISSUE_ITEMS.filter(([key]) => items.includes(key)).map(([key]) => [key, values[key]])
   return {
-    name: emp.name, hireDate: emp.hireDate, leaveDate: hasLeft(emp, today) ? emp.leaveDate : '', ...Object.fromEntries(chosen), company: companyOf(state),
+    name: emp.name, hireDate: emp.hireDate, leaveDate: hasLeft(emp, today) ? emp.leaveDate : '', ...Object.fromEntries(chosen), company, ...issuerOf(state, input.issuerId),
   }
 }
 
@@ -40,7 +58,7 @@ export const draftIssuance = (state, input, today) => {
   const emp = findEmployee(state, input.employeeId)
   return {
     number: '', type: input.type, employeeId: emp.id, issuedOn: today, purpose: clean(input.purpose), submitTo: clean(input.submitTo),
-    content: contentOf(state, emp, input.items ?? [], today),
+    content: contentOf(state, emp, input, today),
   }
 }
 
@@ -56,6 +74,12 @@ const inputProblem = (state, input, today) => {
   const emp = findEmployee(state, input.employeeId)
   if (!emp) return '직원을 선택해 주세요.'
   if (!availableTypes(emp, today).includes(input.type)) return '이 직원에게 발급할 수 없는 증명서입니다. 종류를 다시 골라 주세요.'
+  if ((input.items ?? []).includes('job')) {
+    const jobText = jobTextOf(emp, input)
+    if (!jobText) return '담당 업무를 고르거나 직접 입력해 주세요. 넣지 않으려면 「담당 업무」 체크를 풀어 주세요.'
+    if (jobText.length > MAX_TEXT) return `담당 업무는 ${MAX_TEXT}자 이내로 입력해 주세요.`
+  }
+  if (input.issuerId && !issuerOf(state, input.issuerId).issuer) return '발급자를 다시 선택해 주세요. 경영지원 업무를 하는 재직 직원만 발급할 수 있습니다.'
   if (clean(input.purpose).length > MAX_TEXT) return `용도는 ${MAX_TEXT}자 이내로 입력해 주세요.`
   if (clean(input.submitTo).length > MAX_TEXT) return `제출처는 ${MAX_TEXT}자 이내로 입력해 주세요.`
   return companyProblem(state)

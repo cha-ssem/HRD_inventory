@@ -4,6 +4,7 @@
 .doc-actions { align-self: flex-end; }
 .doc-head { display: grid; grid-template-columns: 1fr auto; gap: 8px 20px; align-items: center; margin-bottom: 16px; }
 .doc-title { display: flex; align-items: center; gap: 12px; }
+.doc-logo { width: auto; max-width: 170px; height: 36px; object-fit: contain; }
 .doc-title h2 { margin: 0; font-size: 1.35rem; }
 .doc-details { grid-column: 1 / -1; margin: 0; color: #444; font-size: 0.9rem; }
 .doc-approval { border-collapse: collapse; font-size: 0.8rem; }
