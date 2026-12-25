@@ -52,6 +52,9 @@ export const captureDrafts = (root, kind) => {
   }
 }
 
+// 저장하지 않은 입력이 있는지
+export const hasUnsaved = (root) => pickDrafts(formControls(root).map(describe), null).length > 0
+
 // 새로 그린 칸의 처음 값을 기억해 두어야 나중에 고친 칸을 알 수 있다
 export const rememberBases = (root) => formControls(root).forEach((el) => bases.set(el, read(el)))
 

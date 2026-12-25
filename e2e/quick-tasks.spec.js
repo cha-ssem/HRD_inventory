@@ -1,0 +1,113 @@
+// 사용성 2순위: 자주 하는 일을 빠르게
+import { expect, test } from '@playwright/test'
+import { loadSample } from './helpers.js'
+
+const form = (page, name) => page.getByRole('form', { name })
+const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('hr-web:v1')))
+
+test('점수를 저장하고 다음 직원으로 넘어가며 완료 인원이 늘어난다', async ({ page }) => {
+  await loadSample(page)
+  await page.goto('/#/reviews')
+  const picker = page.locator('.filters').getByLabel('직원')
+  const doneCount = async () => Number((await page.getByText(/명 중 \d+명 완료/).innerText()).match(/중 (\d+)명/)[1])
+  const before = await doneCount()
+  await picker.selectOption({ label: await picker.locator('option', { hasText: '미입력' }).first().innerText() })
+  const first = await picker.inputValue()
+  const scores = form(page, '역량 점수 입력').getByRole('combobox')
+  for (let i = 0; i < await scores.count(); i += 1) await scores.nth(i).selectOption('3')
+  await page.getByRole('button', { name: '저장하고 다음 직원' }).click()
+  await expect(picker).not.toHaveValue(first)
+  await expect(picker.locator('option:checked')).toContainText('미입력')
+  await expect(picker.locator(`option[value="${first}"]`)).toContainText('완료')
+  expect(await doneCount()).toBe(before + 1)
+  await expect(scores.first()).toBeFocused()
+  await expect(scores.first()).toHaveValue('')
+})
+
+test('부서를 고르면 그 부서 직원만 나오고 그 안에서 넘어간다', async ({ page }) => {
+  await loadSample(page)
+  await page.goto('/#/reviews')
+  await page.locator('.filters').getByLabel('부서').selectOption({ label: '품질' })
+  const picker = page.locator('.filters').getByLabel('직원')
+  await expect(picker.locator('option')).toHaveCount(6)
+  await picker.selectOption({ index: 1 })
+  await page.getByRole('button', { name: '저장하고 다음 직원' }).click()
+  const { employees, departments } = await saved(page)
+  const id = await picker.inputValue()
+  expect(departments.find((d) => d.id === employees.find((e) => e.id === id).deptId).name).toBe('품질')
+})
+
+test('미이수자를 골라 수강 기록으로 넘기되, 누르기 전에는 저장하지 않는다', async ({ page }) => {
+  await loadSample(page)
+  const before = (await saved(page)).enrollments.length
+  await page.goto('/#/training?tab=mandatory')
+  const panel = page.locator('section.panel', { hasText: '직장 내 성희롱 예방교육' })
+  const missing = await panel.locator('tbody tr').count()
+  await panel.getByRole('button', { name: /미이수자 수강 기록하기/ }).click()
+  const record = form(page, '수강 기록 입력')
+  await expect(record.locator('input[name=employeeIds]:checked')).toHaveCount(missing)
+  await expect(record.getByLabel('교육과정').locator('option:checked')).toContainText('직장 내 성희롱 예방교육')
+  expect((await saved(page)).enrollments.length).toBe(before)
+  await record.locator('input[name=employeeIds]:checked').first().uncheck()
+  await record.getByRole('button', { name: '기록' }).click()
+  await expect(page.getByText(`${missing - 1}명의 수강 기록을 남겼습니다.`)).toBeVisible()
+  await expect(record.locator('input[name=employeeIds]:checked')).toHaveCount(0)
+  await page.goto('/#/training?tab=mandatory')
+  await expect(panel.locator('tbody tr')).toHaveCount(1)
+})
+
+test('지난 연도의 미이수자를 넘기면 교육일을 비워 둔다', async ({ page }) => {
+  await loadSample(page)
+  await page.goto('/#/training?tab=mandatory')
+  await page.getByLabel('연도').selectOption({ index: 0 })
+  await page.getByRole('button', { name: /미이수자 수강 기록하기/ }).first().click()
+  await expect(form(page, '수강 기록 입력').getByLabel('교육일')).toHaveValue('')
+})
+
+test('교육과정 양식은 접혀 있고, 수정을 누르면 그 자리로 펼쳐진다', async ({ page }) => {
+  await loadSample(page)
+  await page.goto('/#/courses')
+  await expect(form(page, '교육과정 등록')).toBeHidden()
+  await page.locator('tbody tr').last().getByRole('button', { name: '수정' }).click()
+  await expect(form(page, '교육과정 수정').getByLabel('과정명')).toBeFocused()
+  await expect(form(page, '교육과정 수정').getByLabel('과정명')).toBeInViewport()
+  await form(page, '교육과정 수정').getByRole('button', { name: '취소' }).click()
+  await expect(form(page, '교육과정 등록')).toBeHidden()
+})
+
+test('월별 현황에 휴가 일수가 나오고, 기록 있는 직원만 볼 수 있다', async ({ page }) => {
+  await loadSample(page)
+  await page.goto('/#/attendance?tab=monthly')
+  const rows = page.locator('main tbody tr')
+  const all = await rows.count()
+  await page.getByLabel('기록 있는 직원만').check()
+  expect(await rows.count()).toBeLessThan(all)
+  const texts = await rows.evaluateAll((els) => els.map((tr) => [...tr.cells].slice(2).map((td) => td.textContent)))
+  expect(texts.every((cells) => cells.some(Boolean))).toBe(true)
+  const days = texts.reduce((sum, cells) => sum + Number(cells.at(-1) || 0), 0)
+  await page.goto('/#/reports?tab=monthly')
+  const report = await page.getByRole('table', { name: /휴가/ }).locator('tbody tr').evaluateAll((els) => els.reduce((sum, tr) => sum + Number(tr.cells[1].textContent), 0))
+  expect(days).toBe(report)
+})
+
+test('연차 잔여를 부서로 거르고 적은 순으로 보며, 초과한 직원을 표시한다', async ({ page }) => {
+  await loadSample(page)
+  await page.goto('/#/attendance?tab=balance')
+  await page.getByLabel('순서').selectOption({ label: '잔여가 적은 순' })
+  const rows = page.locator('main tbody tr')
+  await expect(rows.first()).toContainText('초과')
+  await expect(rows.last()).not.toContainText('초과')
+  const all = await rows.count()
+  await page.locator('.filters').getByLabel('부서').selectOption({ label: '설비' })
+  expect(await rows.count()).toBeLessThan(all)
+})
+
+test('휴대폰의 점수 입력에서 의견 칸이 잘리지 않는다', async ({ page }) => {
+  await loadSample(page)
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto('/#/reviews')
+  await page.locator('.filters').getByLabel('직원').selectOption({ index: 1 })
+  const box = await form(page, '역량 점수 입력').getByLabel(/의견/).first().boundingBox()
+  expect(box.x + box.width).toBeLessThanOrEqual(375)
+  expect(box.width).toBeGreaterThan(250)
+})

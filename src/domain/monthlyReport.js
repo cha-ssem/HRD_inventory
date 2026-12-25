@@ -1,12 +1,11 @@
 // 월간 인사 보고서 (Step 5). 모두 기록에서 계산하고 저장하지 않는다. 평가 점수와 개인별 휴가는 넣지 않는다.
 import { toCsv } from './csv.js'
-import { addDays, isValidDate, monthOf, rangesOverlap, weekdaysBetween, yearOf } from './dates.js'
+import { addDays, isValidDate, lastDayOf, yearOf } from './dates.js'
 import { employedOn, EMPLOYMENT_TYPES } from './employees.js'
+import { leaveDaysWithin } from './leave.js'
 import { percent } from './mandatoryLedger.js'
 import { mandatoryStatus } from './mandatory.js'
 import { departmentName } from './organization.js'
-
-const monthEndOf = (first) => addDays(`${monthOf(addDays(first, 31))}-01`, -1)
 
 const countBy = (names, people, keyOf) => names
   .map((name) => ({ name, count: people.filter((e) => keyOf(e) === name).length }))
@@ -56,22 +55,19 @@ const attendanceOf = (state, inPeriod) => {
   }).filter((row) => row.active || row.late + row.early + row.absent > 0).map(({ active, ...row }) => row)
 }
 
-const later = (a, b) => (a > b ? a : b)
 const earlier = (a, b) => (a < b ? a : b)
 
 // 달을 넘긴 휴가는 그달에 쓴 평일만 센다
-const leavesOf = (state, first, asOf) => state.leaveTypes.map((type) => {
-  const days = state.leaves
-    .filter((r) => !r.cancelled && r.leaveTypeId === type.id && rangesOverlap([r.startDate, r.endDate], [first, asOf]))
-    .reduce((sum, r) => sum + (type.unit === 'half' ? r.days : weekdaysBetween(later(r.startDate, first), earlier(r.endDate, asOf))), 0)
-  return { name: type.name, days }
-}).filter((row) => row.days > 0)
+const leavesOf = (state, first, asOf) => state.leaveTypes.map((type) => ({
+  name: type.name,
+  days: state.leaves.filter((r) => r.leaveTypeId === type.id).reduce((sum, r) => sum + leaveDaysWithin(state, r, first, asOf), 0),
+})).filter((row) => row.days > 0)
 
 // month: 'YYYY-MM'. 이번 달은 오늘까지, 지난달은 말일까지 센다. 다음 달은 만들지 않는다
 export const monthlyReport = (state, { month, today }) => {
   const first = `${month}-01`
   if (!isValidDate(first) || first > today) return null
-  const monthEnd = monthEndOf(first)
+  const monthEnd = lastDayOf(month)
   const asOf = earlier(monthEnd, today)
   const inPeriod = (date) => Boolean(date) && date >= first && date <= asOf
   const byDate = (key) => (a, b) => a[key].localeCompare(b[key]) || a.empNo.localeCompare(b.empNo)

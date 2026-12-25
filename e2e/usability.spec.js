@@ -134,7 +134,13 @@ test('점수를 적다가 다른 직원을 고르면 적던 점수가 넘어가�
   const picker = page.locator('.filters').getByLabel('직원')
   await picker.selectOption({ index: 1 })
   await form(page, '역량 점수 입력').getByLabel(/의견/).first().fill('첫 직원 의견')
+  const first = await picker.inputValue()
   await picker.selectOption({ index: 2 })
+  await page.getByRole('dialog').getByRole('button', { name: '취소' }).click()
+  await expect(picker).toHaveValue(first)
+  await expect(form(page, '역량 점수 입력').getByLabel(/의견/).first()).toHaveValue('첫 직원 의견')
+  await picker.selectOption({ index: 2 })
+  await page.getByRole('dialog').getByRole('button', { name: '저장하지 않고 이동' }).click()
   await expect(form(page, '역량 점수 입력').getByLabel(/의견/).first()).not.toHaveValue('첫 직원 의견')
 })
 

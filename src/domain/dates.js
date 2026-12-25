@@ -70,3 +70,5 @@ export const daysBetween = (start, end) => Math.round((Date.parse(end) - Date.pa
 
 // 그 주의 월요일 (한 주는 월요일부터 일요일까지)
 export const mondayOf = (iso) => addDays(iso, -((new Date(`${iso}T00:00:00`).getDay() + 6) % 7))
+// 'YYYY-MM'의 마지막 날
+export const lastDayOf = (month) => addDays(`${monthOf(addDays(`${month}-01`, 31))}-01`, -1)

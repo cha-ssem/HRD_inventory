@@ -40,6 +40,7 @@ test('② 집합 교육 1건을 10명에게 기록하면 각 직원 상세에 �
   await setupDepartments(page)
   await importCsv(page)
   await page.goto('/#/courses')
+  await page.getByText('과정 등록', { exact: true }).click()
   const course = page.getByRole('form', { name: '교육과정 등록' })
   await course.getByLabel('과정명').fill('집합교육 확인')
   await course.getByLabel('교육 시간').fill('2')

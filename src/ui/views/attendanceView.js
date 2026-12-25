@@ -1,7 +1,7 @@
-import { ATTENDANCE_TYPES, attendanceCsv, cancelAttendance, monthlySummary, recordAttendance } from '../../domain/attendance.js'
+import { ATTENDANCE_TYPES, attendanceCsv, cancelAttendance, hasMonthlyRecord, monthlySummary, recordAttendance } from '../../domain/attendance.js'
 import { monthOf } from '../../domain/dates.js'
 import { isEmployed } from '../../domain/employees.js'
-import { annualLeaveBalance, cancelLeave, findLeaveType, recordLeave } from '../../domain/leave.js'
+import { cancelLeave, findLeaveType, recordLeave } from '../../domain/leave.js'
 import { activeLeaveTypes } from '../../domain/leaveTypes.js'
 import { departmentName } from '../../domain/organization.js'
 import {
@@ -10,9 +10,10 @@ import {
 import { downloadText, formatNumber, h, readForm } from '../dom.js'
 import { confirmDialog, runAction } from '../feedback.js'
 import { recordList, recordListState } from '../recordList.js'
+import { balancePanel } from './leaveBalancePanel.js'
 
 const PAGE_SIZE = 30
-const view = createViewState({ month: '', deptId: '' })
+const view = createViewState({ month: '', deptId: '', onlyRecorded: false })
 const attendanceSearch = createViewState(recordListState(PAGE_SIZE))
 const leaveSearch = createViewState(recordListState(PAGE_SIZE))
 
@@ -81,35 +82,23 @@ const leavePanel = (state, store, today) => {
 
 const monthlyPanel = (state, today, rerender) => {
   const month = view.get().month || monthOf(today)
-  const { deptId } = view.get()
-  const rows = monthlySummary(state, { month, deptId })
+  const { deptId, onlyRecorded } = view.get()
+  const all = monthlySummary(state, { month, deptId, asOf: today })
+  const rows = onlyRecorded ? all.filter(hasMonthlyRecord) : all
   const onChange = (event) => { view.set({ [event.target.name]: event.target.value }); rerender() }
   const types = ATTENDANCE_TYPES.filter((t) => t !== '출근')
   return section(`${month} 근태 현황`,
     h('div', { class: 'filters' },
       field('월', input('month', { type: 'month', value: month, onChange })),
       field('부서', select('deptId', [['', '전체'], ...state.departments.map((d) => [d.id, d.name])], deptId, { onChange })),
-      button('CSV 내려받기', () => downloadText(`근태_${month}.csv`, attendanceCsv(state, { month }), 'text/csv;charset=utf-8'))),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: onlyRecorded, onChange: (event) => { view.set({ onlyRecorded: event.target.checked }); rerender() } }), '기록 있는 직원만'),
+      button('CSV 내려받기', () => downloadText(`근태_${month}.csv`, attendanceCsv(state, { month, asOf: today }), 'text/csv;charset=utf-8'))),
+    h('p', { class: 'muted' }, `${rows.length}명 · 휴가는 ${today}까지 쓴 일수이고, 나머지는 횟수입니다.`),
     table([
       { label: '이름', render: (r) => h('a', { href: `#/employee?id=${r.employee.id}` }, r.employee.name) },
       { label: '부서', render: (r) => departmentName(state, r.employee.deptId) },
-      ...types.map((type) => ({ label: type, class: 'num', render: (r) => r.counts[type] || '' })),
-    ], rows))
-}
-
-const balancePanel = (state, today) => {
-  const rows = state.employees.filter(isEmployed).map((emp) => ({ emp, ...annualLeaveBalance(state, emp.id, today) }))
-  const rule = state.settings.annualLeaveRule
-  return section(`연차 잔여 (${today} 기준)`,
-    h('p', { class: 'muted' }, `규칙: 1년 미만 ${rule.firstYearMonthly ? '월 1일(최대 11일)' : '없음'}, 1년 이상 ${rule.base}일, ${rule.addEveryYears}년마다 1일 가산, 최대 ${rule.max}일. 회사 규정에 맞게 설정에서 바꿉니다.`),
-    table([
-      { label: '이름', render: (r) => h('a', { href: `#/employee?id=${r.emp.id}` }, r.emp.name) },
-      { label: '입사일', render: (r) => r.emp.hireDate },
-      { label: '연차 기간', render: (r) => `${r.periodStart} ~ ${r.periodEnd}` },
-      { label: '발생', class: 'num', render: (r) => formatNumber(r.granted) },
-      { label: '사용', class: 'num', render: (r) => formatNumber(r.used) },
-      { label: '잔여', class: 'num', render: (r) => h('strong', {}, formatNumber(r.remaining)) },
-    ], rows))
+      ...types.map((type) => ({ label: type, class: 'num', render: (r) => (r.counts[type] ? formatNumber(r.counts[type]) : '') })),
+    ], rows, '이 달에 기록이 있는 직원이 없습니다.'))
 }
 
 export const renderAttendance = ({ store, state, params, today, rerender, navigate }) => {
@@ -118,7 +107,7 @@ export const renderAttendance = ({ store, state, params, today, rerender, naviga
     attendance: () => attendancePanel(state, store, today),
     leave: () => leavePanel(state, store, today),
     monthly: () => monthlyPanel(state, today, rerender),
-    balance: () => balancePanel(state, today),
+    balance: () => balancePanel(state, today, rerender),
   }
   return h('div', {},
     pageHeader('근태·휴가', '잘못 입력한 기록은 지우지 않고 취소합니다. 연차 잔여는 기록에서 바로 계산합니다.'),

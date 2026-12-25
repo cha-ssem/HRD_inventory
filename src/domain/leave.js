@@ -48,6 +48,16 @@ const conflicts = (state, entry, type) =>
     return !(type.unit === 'half' && other?.unit === 'half' && other.id !== type.id)
   })
 
+const later = (a, b) => (a > b ? a : b)
+const earlier = (a, b) => (a < b ? a : b)
+
+// 휴가 한 건이 start~end 사이에 쓴 일수. 기간을 넘긴 휴가는 그 안의 평일만 센다
+export const leaveDaysWithin = (state, record, start, end) => {
+  if (record.cancelled || !rangesOverlap([record.startDate, record.endDate], [start, end])) return 0
+  if (findLeaveType(state, record.leaveTypeId)?.unit === 'half') return record.days
+  return weekdaysBetween(later(record.startDate, start), earlier(record.endDate, end))
+}
+
 export const recordLeave = (state, entry, ctx) => {
   const emp = state.employees.find((e) => e.id === entry.employeeId)
   const type = findLeaveType(state, entry.leaveTypeId)

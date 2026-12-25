@@ -56,12 +56,24 @@ const targetText = (state, course) => (course.targetDeptIds.length === 0
   ? '전체'
   : course.targetDeptIds.map((id) => state.departments.find((d) => d.id === id)?.name).join(', '))
 
+// 목록이 먼저 보이게 접어 두고, 고치거나 수료증 화면에서 넘어왔을 때는 펼친다
+const formPanel = (course, form, hasPreset) => h('details', { class: 'panel', open: Boolean(course) || hasPreset },
+  h('summary', {}, course ? `「${course.title}」 수정` : '과정 등록'), form)
+
+const startEdit = (course, rerender) => {
+  editing.set({ id: course.id })
+  rerender()
+  const title = document.querySelector('form[aria-label="교육과정 수정"] input[name=title]')
+  title?.closest('details').scrollIntoView({ block: 'center' })
+  title?.focus({ preventScroll: true })
+}
+
 export const renderCourses = ({ store, state, params, rerender }) => {
   const preset = params.title && !state.courses.some((c) => c.title === params.title) ? { title: params.title.slice(0, 60), hours: params.hours, method: '외부' } : {}
   const current = state.courses.find((c) => c.id === editing.get().id)
   return h('div', {},
     pageHeader('교육과정', '법정 의무교육의 종류와 시간은 회사 규모·업종에 따라 다르므로, 노무·안전 담당자가 확인한 값으로 등록합니다.'),
-    section(current ? `「${current.title}」 수정` : '과정 등록', courseForm(state, store, current, rerender, preset)),
+    formPanel(current, courseForm(state, store, current, rerender, preset), Boolean(preset.title)),
     section('과정 목록', table([
       { label: '과정명', render: (c) => c.title },
       { label: '분류', render: (c) => (c.mandatory ? badge(c.category, 'warn') : c.category) },
@@ -71,6 +83,6 @@ export const renderCourses = ({ store, state, params, rerender }) => {
       { label: '대상', render: (c) => targetText(state, c) },
       { label: '키우는 역량', render: (c) => competencyIdsOf(c).map((id) => state.competencies.find((k) => k.id === id)?.name).filter(Boolean).join(', ') },
       { label: '상태', render: (c) => (c.active ? '사용' : badge('사용 중지', 'muted')) },
-      { label: '', render: (c) => button('수정', () => { editing.set({ id: c.id }); rerender() }, 'btn-small') },
+      { label: '', render: (c) => button('수정', () => startEdit(c, rerender), 'btn-small') },
     ], state.courses, '등록된 과정이 없습니다.')))
 }

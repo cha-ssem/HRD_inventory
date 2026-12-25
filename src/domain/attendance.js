@@ -1,7 +1,8 @@
 import { toCsv } from './csv.js'
-import { isValidDate, monthOf } from './dates.js'
+import { isValidDate, lastDayOf, monthOf } from './dates.js'
 import { isEmployed } from './employees.js'
 import { cancelRecord } from './enrollments.js'
+import { leaveDaysWithin } from './leave.js'
 import { departmentName } from './organization.js'
 import { clean, fail, ok } from './result.js'
 
@@ -31,25 +32,52 @@ const activeInMonth = (state, month) => state.attendance.filter((r) => !r.cancel
 
 const emptyCounts = () => Object.fromEntries(ATTENDANCE_TYPES.map((type) => [type, 0]))
 
-export const monthlySummary = (state, { month, deptId = '' }) => {
-  const records = activeInMonth(state, month)
-  return state.employees
-    .filter((emp) => (isEmployed(emp) || records.some((r) => r.employeeId === emp.id)) && (!deptId || emp.deptId === deptId))
-    .map((employee) => ({
-      employee,
-      counts: records
-        .filter((r) => r.employeeId === employee.id)
-        .reduce((acc, r) => ({ ...acc, [r.type]: acc[r.type] + 1 }), emptyCounts()),
-    }))
+const periodOf = (month, asOf) => {
+  const end = lastDayOf(month)
+  return { start: `${month}-01`, end: asOf && asOf < end ? asOf : end }
 }
 
-export const attendanceCsv = (state, { month }) => {
-  const byId = new Map(state.employees.map((emp) => [emp.id, emp]))
-  const rows = activeInMonth(state, month)
-    .toSorted((a, b) => a.date.localeCompare(b.date))
-    .map((r) => {
-      const emp = byId.get(r.employeeId)
-      return [emp?.empNo ?? '', emp?.name ?? '', departmentName(state, emp?.deptId), r.date, r.type, r.note]
+// 그달에 쓴 휴가. 종류는 드러내지 않고 일수만 센다
+const leavesInMonth = (state, { start, end }) => state.leaves
+  .map((r) => ({ employeeId: r.employeeId, startDate: r.startDate < start ? start : r.startDate, endDate: r.endDate > end ? end : r.endDate, days: leaveDaysWithin(state, r, start, end) }))
+  .filter((r) => r.days > 0)
+
+// 근태에 「휴가」로 적은 날이 휴가 기록에도 있으면 두 번 세지 않는다
+const countedElsewhere = (leaves, r) => r.type === '휴가'
+  && leaves.some((l) => l.employeeId === r.employeeId && l.startDate <= r.date && r.date <= l.endDate)
+
+// 휴가는 기준일(asOf)까지 쓴 날만 세어 월간 보고서와 맞춘다
+export const monthlySummary = (state, { month, deptId = '', asOf = '' }) => {
+  const leaves = leavesInMonth(state, periodOf(month, asOf))
+  const records = activeInMonth(state, month).filter((r) => !countedElsewhere(leaves, r))
+  const hasAny = new Set([...records, ...leaves].map((r) => r.employeeId))
+  return state.employees
+    .filter((emp) => (isEmployed(emp) || hasAny.has(emp.id)) && (!deptId || emp.deptId === deptId))
+    .map((employee) => {
+      const counts = records
+        .filter((r) => r.employeeId === employee.id)
+        .reduce((acc, r) => ({ ...acc, [r.type]: acc[r.type] + 1 }), emptyCounts())
+      const days = leaves.filter((l) => l.employeeId === employee.id).reduce((sum, l) => sum + l.days, 0)
+      return { employee, counts: { ...counts, 휴가: counts.휴가 + days } }
     })
-  return toCsv([['사번', '이름', '부서', '날짜', '구분', '메모'], ...rows])
+}
+
+// 출근은 기본이라 기록으로 치지 않는다
+export const hasMonthlyRecord = ({ counts }) => Object.entries(counts).some(([type, count]) => type !== '출근' && count > 0)
+
+const leaveSpan = (l) => (l.startDate === l.endDate ? l.startDate : `${l.startDate} ~ ${l.endDate}`)
+
+// 휴가 메모에는 종류를 짐작할 내용이 있을 수 있어 싣지 않는다
+export const attendanceCsv = (state, { month, asOf = '' }) => {
+  const byId = new Map(state.employees.map((emp) => [emp.id, emp]))
+  const leaves = leavesInMonth(state, periodOf(month, asOf))
+  const rows = [
+    ...activeInMonth(state, month).filter((r) => !countedElsewhere(leaves, r))
+      .map((r) => ({ ...r, text: r.date, days: r.type === '휴가' ? 1 : '' })),
+    ...leaves.map((l) => ({ employeeId: l.employeeId, date: l.startDate, text: leaveSpan(l), type: '휴가', note: '', days: l.days })),
+  ].toSorted((a, b) => a.date.localeCompare(b.date)).map((r) => {
+    const emp = byId.get(r.employeeId)
+    return [emp?.empNo ?? '', emp?.name ?? '', departmentName(state, emp?.deptId), r.text, r.type, r.note, r.days]
+  })
+  return toCsv([['사번', '이름', '부서', '날짜', '구분', '메모', '휴가 일수'], ...rows])
 }
