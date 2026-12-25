@@ -158,6 +158,6 @@ const issuePanel = (context) => {
 export const renderIssue = (context) => {
   const tab = context.params.tab === 'ledger' ? 'ledger' : 'new'
   return h('div', { class: 'compact' },
-    h('div', { class: 'page-head with-tabs no-print' }, h('h1', {}, '증명서'), tabs(TABS, tab, (key) => context.navigate(key === 'new' ? '/issue' : '/issue?tab=ledger'))),
+    h('div', { class: 'page-head with-tabs no-print' }, h('h1', {}, '증명서 발급'), tabs(TABS, tab, (key) => context.navigate(key === 'new' ? '/issue' : '/issue?tab=ledger'))),
     tab === 'ledger' ? ledgerPanel(context) : issuePanel(context))
 }

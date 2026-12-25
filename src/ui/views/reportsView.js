@@ -102,7 +102,7 @@ export const renderReports = (context) => {
   const tab = PANELS[context.params.tab] ? context.params.tab : 'ledger'
   return h('div', {},
     h('div', { class: 'no-print' },
-      pageHeader('보고서', '기록에서 바로 계산합니다. 제출한 문서는 PDF로 저장해 보관해 주세요.'),
+      pageHeader('보고서 작성', '기록에서 바로 계산합니다. 제출한 문서는 PDF로 저장해 보관해 주세요.'),
       tabs(TABS, tab, (key) => context.navigate(`/reports?tab=${key}`))),
     PANELS[tab](context))
 }

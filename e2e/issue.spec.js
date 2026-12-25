@@ -113,7 +113,7 @@ test('직원 상세에서 바로 가고, 인쇄하면 A4 한 장에 증명서만
   await page.reload()
   const id = JSON.parse(await saved(page)).employees[2].id
   await page.goto(`/#/employee?id=${id}`)
-  await page.getByRole('link', { name: '증명서 발급' }).click()
+  await page.locator('main').getByRole('link', { name: '증명서 발급' }).click()
   await expect(page.getByLabel('직원', { exact: true })).toHaveValue(id)
   for (const label of ['담당 업무', '고용 형태']) await page.getByLabel(label, { exact: true }).check()
   await page.getByLabel('담당 업무 직접 입력').fill('가'.repeat(50))

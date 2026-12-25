@@ -15,8 +15,8 @@ const linkRows = (page, selector) => page.locator(selector).evaluateAll((links) 
 
 test('메뉴 순서와 묶음, 지금 화면 표시', async ({ page }) => {
   await page.goto('/#/departments')
-  await expect(page.locator('.nav-group').nth(0).getByRole('link')).toHaveText(['인사관리 대시보드', '직원 관리', '부서 현황', '근태·휴가', '증명서'])
-  await expect(page.locator('.nav-group').nth(1).getByRole('link')).toHaveText(['교육과정 대시보드', '교육 이력', '설문 설정', '역량 평가', '보고서'])
+  await expect(page.locator('.nav-group').nth(0).getByRole('link')).toHaveText(['인사관리 대시보드', '직원 관리', '부서 현황', '근태·휴가', '증명서 발급'])
+  await expect(page.locator('.nav-group').nth(1).getByRole('link')).toHaveText(['교육과정 대시보드', '교육 이력', '설문 설정', '역량 평가', '보고서 작성'])
   await expect(page.locator('.topbar [aria-current=page]')).toHaveText('부서 현황')
   await page.locator('.topbar').getByRole('link', { name: '설정', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('설정')
@@ -50,7 +50,7 @@ test('휴대폰(375px)에서 묶음마다 한 줄이고 옆으로 넘치지 않�
 
 test('어느 폭에서도 메뉴가 화면 밖으로 나가지 않고, PC에서는 한 줄이다', async ({ page }) => {
   await page.goto('/#/')
-  for (const width of [360, 390, 861, 900, 1024, 1100, 1200, 1280, 1440]) {
+  for (const width of [360, 375, 390, 412, 431, 861, 900, 960, 1024, 1099, 1100, 1200, 1279, 1280, 1440]) {
     await page.setViewportSize({ width, height: 800 })
     const { right, rows } = await page.evaluate(() => {
       const boxes = [...document.querySelectorAll('.nav a')].map((a) => a.getBoundingClientRect())
