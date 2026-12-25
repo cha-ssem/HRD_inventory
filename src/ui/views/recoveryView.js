@@ -60,7 +60,7 @@ export const renderError = ({ store, today }) => h('div', {},
   section('다음 순서로 해 보세요',
     h('ol', { class: 'steps' },
       h('li', {}, '[데이터 내려받기]로 지금 데이터를 파일로 받아 둡니다.'),
-      h('li', {}, h('a', { href: '#/' }, '대시보드'), '나 다른 메뉴로 이동해 봅니다.'),
+      h('li', {}, h('a', { href: '#/' }, '인사관리 대시보드'), '나 다른 메뉴로 이동해 봅니다.'),
       h('li', {}, '계속 이 화면이 나오면 ', h('a', { href: '#/settings' }, '설정'), '에서 백업으로 복구합니다.')),
     h('div', { class: 'actions' },
       button('데이터 내려받기', () => downloadText(`인사관리_백업_${today}.json`, exportBackup(store.getState()), 'application/json'), 'btn-primary'))))

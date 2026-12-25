@@ -142,7 +142,7 @@ export const renderCourses = ({ store, state, params, today }) => {
   const current = state.courses.find((c) => c.id === editing.get().id)
   const add = addPanel(state, store, preset, () => showFocus(store, today, ''))
   return h('div', { class: 'compact' },
-    pageHeader('교육과정', '법정 의무교육의 종류와 시간은 회사 규모·업종에 따라 다르므로, 노무·안전 담당자가 확인한 값으로 등록합니다.', add.toggle),
+    pageHeader('교육과정 대시보드', '법정 의무교육은 회사 규모·업종에 따라 다릅니다. 노무·안전 담당자가 확인한 값으로 등록하세요.', add.toggle),
     add.panel,
     h('div', { id: EDIT_SLOT }, current ? editPanel(state, store, current) : null),
     listArea(state, store, today))

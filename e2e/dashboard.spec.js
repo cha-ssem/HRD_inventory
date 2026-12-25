@@ -37,7 +37,7 @@ test('요약 카드는 대시보드, 부서 상세, 직원 상세에서 같은 �
     return { dept: departments[0].id, employee: employees[0].id }
   })
   const heights = []
-  for (const [path, heading] of [['/', '대시보드'], [`/departments?id=${ids.dept}`, '부서 현황:'], [`/employee?id=${ids.employee}`, '(HR-1001)']]) {
+  for (const [path, heading] of [['/', '인사관리 대시보드'], [`/departments?id=${ids.dept}`, '부서 현황:'], [`/employee?id=${ids.employee}`, '(HR-1001)']]) {
     await page.goto(`/#${path}`)
     await expect(page.getByRole('heading', { level: 1 })).toContainText(heading)
     await expect(page.locator('.stat')).toHaveCount(4)

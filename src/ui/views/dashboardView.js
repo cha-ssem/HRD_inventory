@@ -9,13 +9,13 @@ const emptyGuide = () =>
     h('ol', { class: 'steps' },
       h('li', {}, '설정에서 ', h('a', { href: '#/settings?tab=org' }, '부서를 만들거나'), ' ', h('a', { href: '#/settings' }, '샘플 데이터를 불러옵니다'), '.'),
       h('li', {}, h('a', { href: '#/employees' }, '직원 관리'), '에서 직원을 등록하거나 CSV로 한꺼번에 등록합니다.'),
-      h('li', {}, h('a', { href: '#/courses' }, '교육과정'), '에 법정 의무교육과 직무 교육을 등록합니다.')))
+      h('li', {}, h('a', { href: '#/courses' }, '교육과정 대시보드'), '에 법정 의무교육과 직무 교육을 등록합니다.')))
 
 export const renderDashboard = ({ state, today }) => {
-  if (state.employees.length === 0) return h('div', {}, pageHeader('대시보드', `${today} 기준`), emptyGuide())
+  if (state.employees.length === 0) return h('div', {}, pageHeader('인사관리 대시보드', `${today} 기준`), emptyGuide())
   const stats = dashboardStats(state, today)
   return h('div', { class: 'compact' },
-    pageHeader('대시보드', `${today} 기준`),
+    pageHeader('인사관리 대시보드', `${today} 기준`),
     h('div', { class: 'stats' },
       statCard('재직 인원', `${stats.headcount}명`, '#/employees'),
       statCard('이번 달 입사 · 퇴사', `${stats.hiredThisMonth} · ${stats.leftThisMonth}명`, '#/employees'),

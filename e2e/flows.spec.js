@@ -5,7 +5,7 @@ test('처음 열면 시작 안내가 보이고, 샘플을 불러오면 대시보
   await page.goto('/')
   await expect(page.getByText('아직 등록된 직원이 없습니다.')).toBeVisible()
   await loadSample(page)
-  await page.getByRole('link', { name: '대시보드' }).click()
+  await page.getByRole('link', { name: '인사관리 대시보드' }).click()
   await expect(stat(page, '재직 인원')).toHaveText('28명')
   await expect(page.getByRole('heading', { name: '이번 주에 챙겨야 할 일은?' })).toBeVisible()
 })

@@ -66,7 +66,7 @@ test('부서 현황에서 온 뒤 조건을 지우면, 다시 그려져도 부�
   await expect(bar(page).getByLabel('직급')).toHaveValue('')
   await page.getByRole('button', { name: '조건 지우기' }).click()
   await expect(rows(page)).toHaveCount(28)
-  await page.getByRole('link', { name: '대시보드' }).click()
+  await page.getByRole('link', { name: '인사관리 대시보드' }).click()
   await page.goBack()
   await expect(rows(page)).toHaveCount(28)
 })
