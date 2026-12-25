@@ -8,6 +8,7 @@ test('PC에서 긴 표를 내려도 제목 줄이 메뉴 바로 아래에 보인
   await loadSample(page)
   for (const path of ['/employees', '/training', '/reports']) {
     await page.goto(`/#${path}`)
+    if (path === '/training') await page.getByRole('button', { name: /더 보기/ }).click()
     await page.locator('.table-wrap tbody tr').nth(20).evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 300))
     const head = page.locator('.table-wrap thead th').first()
     const gap = async () => (await head.boundingBox()).y - (await page.locator('.topbar').evaluate((el) => el.getBoundingClientRect().bottom))

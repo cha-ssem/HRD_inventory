@@ -9,9 +9,9 @@ test('의무교육 대장: 과정을 고르면 명단이 나오고 점검 화면
   await page.getByLabel('과정').selectOption({ label: '개인정보보호 교육' })
   await expect(doc.getByRole('heading', { level: 2 })).toContainText('개인정보보호 교육')
   await expect(doc.getByRole('columnheader', { name: '서명' })).toBeVisible()
-  const incomplete = await doc.locator('[data-stat=incomplete]').innerText()
+  const incomplete = Number((await doc.locator('[data-stat=incomplete]').innerText()).replace(/\D/g, ''))
   await page.goto('/#/training?tab=mandatory')
-  await expect(page.getByRole('heading', { name: /개인정보보호 교육/ })).toContainText(`미이수 ${incomplete.replace(/\D/g, '')} /`)
+  await expect(page.locator('section.panel', { hasText: '개인정보보호 교육' }).locator('.dept-people a')).toHaveCount(incomplete)
 })
 
 test('월간 보고서: 달을 바꾸고 특이사항을 적어도 저장하지 않으며, CSV로 내려받는다', async ({ page }) => {

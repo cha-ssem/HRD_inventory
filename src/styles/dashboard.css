@@ -1,4 +1,4 @@
-/* 대시보드, 부서 현황, 직원 상세, 근태·휴가: PC(1280×800)에서 스크롤 없이 모두 보이게 촘촘히 놓는다 */
+/* 대시보드, 부서 현황, 직원 상세, 근태·휴가, 교육 이력: PC(1280×800)에서 스크롤 없이 모두 보이게 촘촘히 놓는다 */
 .page:has(.compact) { padding-top: 14px; padding-bottom: 16px; }
 .compact .page-head { margin-bottom: 10px; }
 .compact .page-head > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
@@ -59,7 +59,8 @@
 .entry-side { display: grid; gap: 12px; }
 .entry-side .panel p { margin: 0 0 10px; }
 .entry-side .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
-.entry-side .grid input, .entry-side .grid select { width: 100%; min-width: 0; }
+.entry-side .grid input:not([type=checkbox]), .entry-side .grid select { width: 100%; min-width: 0; }
+.panel-head .btn { flex: none; white-space: nowrap; }
 .entry-side .grid .field:last-child { grid-column: 1 / -1; }
 .compact .record-list .filters { margin-bottom: 8px; }
 .compact .record-list p { margin: 0 0 6px; }
@@ -75,6 +76,29 @@
 .compact .split-table th, .compact .split-table td { padding: 3px 8px; }
 @media (min-width: 861px) {
   .entry-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+}
+
+/* 교육 이력 */
+.training-entry .entry-side .grid .field:first-child { grid-column: 1 / -1; }
+.training-entry .entry-side .grid .field:last-child { grid-column: auto; }
+.training-entry .form { gap: 10px; }
+.training-entry .checks.people { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 2px 8px; margin-top: 6px; }
+.with-tabs .tabs-side { margin-left: auto; padding-bottom: 5px; }
+.mandatory-cards { align-items: start; }
+.course-meter { display: grid; grid-template-columns: minmax(60px, 1fr) 7rem; align-items: center; gap: 12px; margin-bottom: 6px; }
+.course-meter.urgent .course-count { color: var(--warn); font-weight: 600; }
+.compact .dept-people li { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 8px; padding: 2px 0; font-size: 0.93rem; }
+.dept-people .dept-name { color: var(--muted); }
+@media (min-width: 861px) {
+  .entry-layout.training-entry { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+}
+@media (min-width: 1100px) {
+  /* 찾기 조건 다섯 개를 한 줄에 */
+  .training-entry .record-list .filters { flex-wrap: nowrap; gap: 8px; }
+  .training-entry .record-list .filters .field { flex: 1 1 0; min-width: 0; }
+  .training-entry .record-list .filters .field:has([type=date]) { flex: 0 0 138px; }
+  .training-entry .record-list .filters :is(input, select) { width: 100%; min-width: 0; }
+  .training-entry .record-list .filters .btn { flex: none; padding-inline: 10px; }
 }
 
 /* 휴가: 그래프와 명단을 나란히 */
@@ -106,5 +130,5 @@
   .leave-split { grid-template-columns: minmax(0, 1fr); }
   .week-people { padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--line); }
   .course-progress { grid-template-columns: minmax(0, 1fr) max-content; gap: 4px 12px; }
-  .course-track { grid-column: 1 / -1; grid-row: 2; }
+  .course-progress .course-track { grid-column: 1 / -1; grid-row: 2; }
 }

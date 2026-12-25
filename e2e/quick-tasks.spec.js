@@ -42,7 +42,8 @@ test('미이수자를 골라 수강 기록으로 넘기되, 누르기 전에는 
   const before = (await saved(page)).enrollments.length
   await page.goto('/#/training?tab=mandatory')
   const panel = page.locator('section.panel', { hasText: '직장 내 성희롱 예방교육' })
-  const missing = await panel.locator('tbody tr').count()
+  await expect(panel).toBeVisible()
+  const missing = await panel.locator('.dept-people a').count()
   await panel.getByRole('button', { name: /미이수자 수강 기록하기/ }).click()
   const record = form(page, '수강 기록 입력')
   await expect(record.locator('input[name=employeeIds]:checked')).toHaveCount(missing)
@@ -53,7 +54,7 @@ test('미이수자를 골라 수강 기록으로 넘기되, 누르기 전에는 
   await expect(page.getByText(`${missing - 1}명의 수강 기록을 남겼습니다.`)).toBeVisible()
   await expect(record.locator('input[name=employeeIds]:checked')).toHaveCount(0)
   await page.goto('/#/training?tab=mandatory')
-  await expect(panel.locator('tbody tr')).toHaveCount(1)
+  await expect(panel.locator('.dept-people a')).toHaveCount(1)
 })
 
 test('지난 연도의 미이수자를 넘기면 교육일을 비워 둔다', async ({ page }) => {

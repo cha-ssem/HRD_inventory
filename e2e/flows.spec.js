@@ -103,7 +103,7 @@ test('새로고침해도 기록이 남고, 의무교육 카드는 미이수 목�
   const count = await stat(page, '의무교육 미이수').innerText()
   await page.locator('.stat', { hasText: '의무교육 미이수' }).click()
   await expect(page.getByRole('tab', { name: '의무교육 점검' })).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByText(/미이수 \d+ \/ \d+명/).first()).toBeVisible()
+  await expect(page.getByText(/\d+\/\d+명 이수/).first()).toBeVisible()
   expect(count).toMatch(/명$/)
 })
 

@@ -6,13 +6,13 @@ import { connectSheet, createFakeSheet, syncBar } from './sheetHelpers.js'
 const form = (page, name) => page.getByRole('form', { name })
 const records = (page) => page.locator('.record-list')
 
-test('교육 이력에서 최근 50건보다 오래된 기록을 더 보고, 찾아서 취소한다', async ({ page }) => {
+test('교육 이력에서 최근 10건보다 오래된 기록을 더 보고, 찾아서 취소한다', async ({ page }) => {
   await loadSample(page)
   await page.goto('/#/training')
   const rows = records(page).locator('tbody tr')
-  await expect(rows).toHaveCount(50)
+  await expect(rows).toHaveCount(10)
   await records(page).getByRole('button', { name: /더 보기/ }).click()
-  expect(await rows.count()).toBeGreaterThan(50)
+  expect(await rows.count()).toBeGreaterThan(10)
   await records(page).getByLabel('직원').pressSequentially('김하늘')
   await expect(records(page).getByLabel('직원')).toBeFocused()
   await expect(rows).toHaveCount(5)
@@ -21,7 +21,7 @@ test('교육 이력에서 최근 50건보다 오래된 기록을 더 보고, 찾
   await expect(records(page).getByLabel('직원')).toHaveValue('김하늘')
   await expect(rows.last()).toContainText('취소')
   await records(page).getByRole('button', { name: '조건 지우기' }).click()
-  await expect(rows).toHaveCount(50)
+  await expect(rows).toHaveCount(10)
 })
 
 test('근태와 휴가도 기간으로 찾고, 기간이 거꾸로면 알려 준다', async ({ page }) => {
