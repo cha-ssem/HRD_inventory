@@ -110,7 +110,10 @@ td.empty { text-align: center; color: var(--muted); padding: 20px; }
 
 /* 메뉴가 9개라 노트북 화면에서도 한 줄에 들어가도록 간격을 줄인다 */
 @media (max-width: 1400px) {
-  .nav a { padding: 6px 7px; }
+  .topbar { column-gap: 8px; }
+  .brand { margin-right: 0; font-size: 0.875rem; }
+  .nav { gap: 0; }
+  .nav a { padding: 6px; font-size: 0.875rem; white-space: nowrap; }
 }
 
 @media (max-width: 860px) {
