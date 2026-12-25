@@ -1,4 +1,4 @@
-/* 대시보드, 부서 현황, 직원 상세: PC(1280×800)에서 스크롤 없이 모두 보이게 촘촘히 놓는다 */
+/* 대시보드, 부서 현황, 직원 상세, 근태·휴가: PC(1280×800)에서 스크롤 없이 모두 보이게 촘촘히 놓는다 */
 .page:has(.compact) { padding-top: 14px; padding-bottom: 16px; }
 .compact .page-head { margin-bottom: 10px; }
 .compact .page-head > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
@@ -30,7 +30,7 @@
 /* 부서 상세 */
 .compact .page-head .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .inline-field { display: inline-flex; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 600; }
-.inline-field select { font-size: 1rem; font-weight: 400; }
+.inline-field select, .inline-field input { font-size: 1rem; font-weight: 400; }
 @media (min-width: 861px) {
   .compact .page-head { align-items: center; }
   .dept-main { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
@@ -49,6 +49,33 @@
 .compact .dense thead th { vertical-align: bottom; }
 .cycle-average { font-size: 0.82rem; font-weight: 400; }
 .review-tables { display: grid; gap: 16px; }
+
+/* 근태·휴가 */
+.compact .page-head.with-tabs { justify-content: flex-start; align-items: flex-end; gap: 4px 28px; border-bottom: 1px solid var(--line); }
+.with-tabs h1 { padding-bottom: 6px; }
+.compact .with-tabs > .tabs { flex-wrap: nowrap; gap: 4px; margin: 0 0 -1px; border: 0; }
+.entry-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.compact .entry-layout .panel { margin: 0; }
+.entry-side { display: grid; gap: 12px; }
+.entry-side .panel p { margin: 0 0 10px; }
+.entry-side .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+.entry-side .grid input, .entry-side .grid select { width: 100%; min-width: 0; }
+.entry-side .grid .field:last-child { grid-column: 1 / -1; }
+.compact .record-list .filters { margin-bottom: 8px; }
+.compact .record-list p { margin: 0 0 6px; }
+.compact .record-list td { padding-block: 3px; vertical-align: middle; }
+.compact .record-list .more { margin-top: 8px; }
+.compact .today-list li { padding: 2px 0; }
+.panel-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
+.compact .panel-tools h2, .panel-tools .filters { margin: 0; }
+.panel-tools .filters { align-items: center; }
+.panel-tools .check { padding: 0; }
+.panel-tools ~ p { margin: 6px 0; }
+.split-table.is-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; align-items: start; }
+.compact .split-table th, .compact .split-table td { padding: 3px 8px; }
+@media (min-width: 861px) {
+  .entry-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+}
 
 /* 휴가: 그래프와 명단을 나란히 */
 .leave-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px 32px; }

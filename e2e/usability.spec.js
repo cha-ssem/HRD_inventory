@@ -33,7 +33,7 @@ test('근태와 휴가도 기간으로 찾고, 기간이 거꾸로면 알려 준
   await records(page).getByLabel('시작일').fill('2000-02-01')
   await expect(records(page)).toContainText('시작일이 종료일보다 늦습니다')
   await page.goto('/#/attendance')
-  await expect(records(page).locator('tbody tr')).toHaveCount(30)
+  await expect(records(page).locator('tbody tr')).toHaveCount(10)
 })
 
 test('기록한 뒤 날짜와 과정은 남고 직원과 메모는 비워진다', async ({ page }) => {

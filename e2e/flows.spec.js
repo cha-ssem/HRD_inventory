@@ -75,12 +75,12 @@ test('휴가를 입력하면 연차 잔여가 줄고, 취소하면 돌아온다'
   await expect(page.getByText('휴가 2일을 기록했습니다.')).toBeVisible()
   await page.getByRole('tab', { name: '연차 잔여' }).click()
   const row = page.locator('tr', { hasText: '연차직원' })
-  await expect(row.locator('td').nth(4)).toHaveText('2')
+  await expect(row.locator('td').nth(2)).toHaveText('2')
   await page.getByRole('tab', { name: '휴가 입력' }).click()
   await page.locator('tr', { hasText: '연차직원' }).last().getByRole('button', { name: '취소' }).click()
   await page.getByRole('dialog').getByRole('button', { name: '기록 취소' }).click()
   await page.getByRole('tab', { name: '연차 잔여' }).click()
-  await expect(page.locator('tr', { hasText: '연차직원' }).locator('td').nth(4)).toHaveText('0')
+  await expect(page.locator('tr', { hasText: '연차직원' }).locator('td').nth(2)).toHaveText('0')
 })
 
 test('확정한 평가 회차는 점수를 고칠 수 없다', async ({ page }) => {

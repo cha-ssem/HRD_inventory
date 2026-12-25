@@ -13,6 +13,9 @@ export const statCard = (label, value, href, tone = '') =>
 export const field = (label, control, hint) =>
   h('label', { class: 'field' }, h('span', { class: 'field-label' }, label), control, hint ? h('span', { class: 'hint' }, hint) : null)
 
+// 이름과 칸을 한 줄에 놓는다
+export const inlineField = (label, control) => h('label', { class: 'inline-field' }, label, control)
+
 export const input = (name, attrs = {}) => h('input', { name, ...attrs })
 
 export const select = (name, options, value = '', attrs = {}) =>

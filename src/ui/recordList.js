@@ -5,7 +5,8 @@ import { clear, h } from './dom.js'
 
 const NO_FILTER = { query: '', from: '', to: '', courseId: '' }
 
-export const recordListState = (pageSize) => ({ ...NO_FILTER, pageSize, limit: pageSize })
+// pageSize: 처음 보일 건수, step: [더 보기]로 늘릴 건수
+export const recordListState = (pageSize, step = pageSize) => ({ ...NO_FILTER, pageSize, step, limit: pageSize })
 
 const filterBar = (view, courses, refresh, reset) => {
   const { query, from, to, courseId, pageSize } = view.get()
@@ -18,17 +19,17 @@ const filterBar = (view, courses, refresh, reset) => {
     button('조건 지우기', reset))
 }
 
-export const recordList = ({ title, view, records, employees, columns, courses }) => {
+export const recordList = ({ title, view, records, employees, columns, courses, note = '' }) => {
   const bar = h('div', {})
   const results = h('div', {})
   const refresh = () => {
-    const { limit, pageSize } = view.get()
+    const { limit, step } = view.get()
     const { rows, error } = searchRecords(records, employees, view.get())
     const left = rows.length - limit
     clear(results).append(
-      h('p', { class: error ? 'warn-text' : 'muted', role: 'status' }, error || `${rows.length}건${left > 0 ? ` 중 ${limit}건 표시` : ''}`),
+      h('p', { class: error ? 'warn-text' : 'muted', role: 'status' }, error || `${rows.length}건${left > 0 ? ` 중 ${limit}건 표시` : ''}${note && ` · ${note}`}`),
       table(columns, rows.slice(0, limit), '조건에 맞는 기록이 없습니다.'))
-    if (left > 0) results.append(h('div', { class: 'actions more' }, button(`${Math.min(left, pageSize)}건 더 보기`, () => { view.set({ limit: limit + pageSize }); refresh() })))
+    if (left > 0) results.append(h('div', { class: 'actions more' }, button(`${Math.min(left, step)}건 더 보기`, () => { view.set({ limit: limit + step }); refresh() })))
   }
   const draw = () => {
     clear(bar).append(filterBar(view, courses, refresh, () => { view.set({ ...NO_FILTER, limit: view.get().pageSize }); draw() }))

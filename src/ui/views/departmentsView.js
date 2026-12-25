@@ -2,7 +2,7 @@
 import { yearOf } from '../../domain/dates.js'
 import { isMandatoryUrgent } from '../../domain/dashboardQuestions.js'
 import { departmentDetail, departmentOverview, UPCOMING_DAYS } from '../../domain/departmentStatus.js'
-import { badge, pageHeader, section, select, statCard, table } from '../components.js'
+import { badge, inlineField, pageHeader, section, select, statCard, table } from '../components.js'
 import { courseProgress } from '../courseProgress.js'
 import { shortPeriod } from '../dateText.js'
 import { formatNumber, h } from '../dom.js'
@@ -69,7 +69,7 @@ const detailView = ({ state, today, navigate }, { summary, members, courses, att
   const options = state.departments.filter((d) => d.active).map((d) => [d.id, d.name])
   return h('div', { class: 'compact' },
     pageHeader(`부서 현황: ${dept.name}`, `${today} 기준 · 지금 소속한 부서로 계산합니다.`,
-      h('label', { class: 'inline-field' }, '부서', select('dept', options, dept.id, { onChange: (event) => navigate(`/departments?id=${event.target.value}`) })),
+      inlineField('부서', select('dept', options, dept.id, { onChange: (event) => navigate(`/departments?id=${event.target.value}`) })),
       h('a', { class: 'btn', href: '#/departments' }, '전체 부서'), h('a', { class: 'btn', href: listHref }, '직원 목록')),
     h('div', { class: 'stats' },
       statCard(suspended ? `재직 인원 (휴직 ${suspended}명 포함)` : '재직 인원', `${headcount}명`, listHref),

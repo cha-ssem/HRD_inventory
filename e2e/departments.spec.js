@@ -81,6 +81,7 @@ test('직원 표의 남은 의무교육 수와 과정별 미이수자가 서로 
   await loadSample(page)
   await page.goto('/#/departments')
   await page.getByRole('main').getByRole('link', { name: '경영지원' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('부서 현황: 경영지원')
   const remaining = await page.locator('.dept-members tbody tr').evaluateAll((els) => els.map((tr) => [tr.querySelector('a').textContent, parseInt(tr.cells[4].textContent, 10) || 0]))
   const missing = await page.locator('.course-note a').allInnerTexts()
   expect(missing.length).toBeGreaterThan(0)
