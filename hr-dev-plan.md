@@ -490,7 +490,7 @@ API 키·접속 키는 대화창, 문서, 코드에 쓰지 않는다.
 - **안내 문구**: 저장 위치 안내를 시트 연결 상태에 맞추고, 화면에서 「Step」을 뺐다.
 - 파일: src/domain/recordSearch.js, src/ui/recordList.js, drafts.js, draftRules.js, main.js, components.js, base.css, print.css, e2e/usability.spec.js.
 - 규칙 검사 354개(12개 추가), 화면 검사 61개(9개 추가), 빌드 통과. Apps Script 재배포는 필요 없다.
-- 남은 제안: 2순위는 22장에서 완료. 3순위(제목 줄 고정, 체크 칸 정렬, 위험한 버튼 떨어뜨리기, 상태 표시 대비).
+- 나머지 제안: 2순위는 22장, 3순위는 23장에서 완료.
 
 ## 22. 사용성 2순위: 자주 하는 일을 빠르게 (2026-12-25)
 
@@ -502,3 +502,12 @@ API 키·접속 키는 대화창, 문서, 코드에 쓰지 않는다.
 - **연차 잔여**: 부서 거르기, 잔여가 적은 순, 0보다 작으면 「초과」.
 - 파일: src/domain/reviewProgress.js, leaveBalances.js, leave.js, attendance.js, monthlyReport.js, src/ui/views/scoreEntry.js, leaveBalancePanel.js, trainingView.js, coursesView.js, e2e/quick-tasks.spec.js.
 - 규칙 검사 367개(13개 추가), 화면 검사 69개(8개 추가), 빌드 통과. Apps Script 재배포는 필요 없다.
+
+## 23. 사용성 3순위: 보기 좋게 다듬기 (2026-12-25)
+
+- **제목 줄 고정**: PC(861px 이상)에서 표를 내려도 제목 줄이 메뉴 아래에 남는다. 메뉴 높이는 main.js가 재어 `--topbar-height`로 넣는다. 휴대폰은 표를 옆으로 밀어야 해서 고정하지 않는다. `.table-wrap`에 PC용 overflow를 넣으면 고정이 풀리니 주의한다.
+- **체크 칸**: 수강 직원 목록을 세로로 줄 맞춤.
+- **위험한 버튼**: [퇴사 처리], [샘플 데이터 불러오기], [전체 초기화]를 점선 아래로 떼고 안내를 붙임 (`.danger-zone`).
+- **글자 대비**: 상태 표시, 주의 글자, 대장 제목 줄을 진하게. 모든 화면이 4.5 이상인지 자동으로 검사한다.
+- 파일: base.css, print.css, main.js, employeeDetail.js, settingsView.js, e2e/polish.spec.js.
+- 규칙 검사 367개, 화면 검사 74개(5개 추가), 빌드 통과. Apps Script 재배포는 필요 없다.

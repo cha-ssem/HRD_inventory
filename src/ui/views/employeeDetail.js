@@ -115,7 +115,7 @@ export const renderEmployeeDetail = ({ store, state, params, today }) => {
     pageHeader(`${emp.name} (${emp.empNo})`, `${departmentName(state, emp.deptId)} · ${emp.rank} · 입사 ${emp.hireDate}${emp.leaveDate ? ` · 퇴사 ${emp.leaveDate}` : ''}`,
       h('a', { class: 'btn', href: '#/employees' }, '목록으로')),
     h('div', { class: 'two-col' },
-      section('기본 정보', editForm(state, store, emp), emp.status === '퇴사' ? h('p', { class: 'muted' }, '퇴사한 직원입니다.') : retireForm(store, emp, today)),
+      section('기본 정보', editForm(state, store, emp), emp.status === '퇴사' ? h('p', { class: 'muted' }, '퇴사한 직원입니다.') : h('div', { class: 'danger-zone' }, h('p', { class: 'muted' }, '퇴사할 때만 씁니다. 지난 기록은 그대로 남습니다.'), retireForm(store, emp, today))),
       leaveSection(state, emp, today)),
     section('교육 이력', trainingSummary(state, emp, today), trainingTable(state, emp)),
     section('최근 근태 (20건)', attendanceTable(state, emp)),

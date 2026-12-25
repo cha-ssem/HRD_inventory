@@ -6,9 +6,9 @@
   --line: #dde2ea;
   --bg: #f5f7fa;
   --surface: #ffffff;
-  --warn: #b9541c;
+  --warn: #a34714;
   --warn-soft: #fbeee6;
-  --ok: #1b8452;
+  --ok: #156c42;
   --ok-soft: #e5f4ec;
   --danger: #c0352b;
   font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
@@ -54,7 +54,7 @@ input:focus, select:focus { outline: 2px solid var(--blue-soft); border-color: v
 input[type='checkbox'] { width: 16px; height: 16px; }
 
 .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-.checks.people { max-height: 220px; overflow-y: auto; padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
+.checks.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); max-height: 220px; overflow-y: auto; padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
 .check { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; }
 .check[hidden] { display: none; }
 
@@ -71,9 +71,9 @@ input[type='checkbox'] { width: 16px; height: 16px; }
 .tab { font: inherit; padding: 8px 16px; border: 0; background: none; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; }
 .tab.active { color: var(--blue); border-bottom-color: var(--blue); font-weight: 700; }
 
-.table-wrap { width: 100%; overflow-x: auto; }
+.table-wrap { width: 100%; }
 table { width: 100%; border-collapse: collapse; font-size: 0.93rem; table-layout: auto; }
-th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; word-break: keep-all; }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; word-break: keep-all; }
 th { color: var(--muted); font-weight: 600; background: #fafbfc; }
 td.num, th.num { text-align: right; white-space: nowrap; }
 td.empty { text-align: center; color: var(--muted); padding: 20px; }
@@ -81,7 +81,7 @@ td.empty { text-align: center; color: var(--muted); padding: 20px; }
 .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.82rem; background: var(--blue-soft); color: var(--blue); white-space: nowrap; }
 .badge.ok { background: var(--ok-soft); color: var(--ok); }
 .badge.warn { background: var(--warn-soft); color: var(--warn); }
-.badge.muted { background: #eef0f3; color: var(--muted); }
+.badge.muted { background: #eef0f3; color: #566074; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border: 1px solid var(--line); border-radius: 999px; }
@@ -101,6 +101,8 @@ td.empty { text-align: center; color: var(--muted); padding: 20px; }
   .two-col { grid-template-columns: minmax(0, 1fr); }
   .page { padding: 16px 12px 40px; }
   /* 휴대폰: 글자를 한 자씩 꺾지 않고, 넓은 표는 표만 옆으로 민다 */
+  .table-wrap { overflow-x: auto; }
+  th, td { overflow-wrap: break-word; }
   th, td.short, .table-wrap .btn { white-space: nowrap; }
   td.long { min-width: 180px; }
   .score-table, .score-table tbody, .score-table tr, .score-table td { display: block; }
@@ -115,6 +117,17 @@ td.empty { text-align: center; color: var(--muted); padding: 20px; }
 .progress-text { margin: 0 0 12px; }
 .filters > .check { padding-bottom: 8px; }
 .panel-action { margin-bottom: 10px; }
+/* PC: 긴 표를 내려도 제목 줄이 메뉴 바로 아래에 남는다. 메뉴 높이는 main.js가 재어 넣는다.
+   휴대폰은 표를 옆으로 밀어야 해서 고정하지 않는다 */
+@media screen and (min-width: 861px) {
+  html { scroll-padding-top: calc(var(--topbar-height, 0px) + 48px); }
+  .table-wrap thead th { position: sticky; top: var(--topbar-height, 0px); z-index: 1; box-shadow: inset 0 -1px 0 var(--line); }
+}
+
+/* 되돌리기 어려운 작업은 자주 쓰는 버튼과 떨어뜨린다 */
+.danger-zone { margin-top: 28px; padding-top: 16px; border-top: 1px dashed var(--line); }
+.danger-zone p { margin: 0 0 8px; }
+
 .more { justify-content: center; margin-top: 12px; }
 
 /* 입력칸이 들어간 표 줄은 글자와 버튼을 가운데에 맞춘다 */

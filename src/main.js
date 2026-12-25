@@ -57,6 +57,9 @@ const sync = createSyncEngine({ store, kv: getBrowserStorageBackend(), createCli
 document.getElementById('app-icon')?.setAttribute('href', faviconUrl)
 const app = document.getElementById('app')
 const nav = document.getElementById('nav')
+// 표 제목 줄을 메뉴 바로 아래에 고정하도록 메뉴 높이를 알려 준다 (글꼴과 창 너비에 따라 달라진다)
+const topbar = document.querySelector('.topbar')
+new ResizeObserver(() => document.documentElement.style.setProperty('--topbar-height', `${topbar.offsetHeight}px`)).observe(topbar)
 const syncbar = document.getElementById('syncbar')
 const settingsLink = document.getElementById('settings-link')
 

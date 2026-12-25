@@ -81,9 +81,12 @@ const dataPanel = (store, today, connected) => {
     h('p', { class: 'muted' }, savedWhere(connected)),
     h('div', { class: 'actions wrap' },
       button('백업 내려받기', backup, 'btn-primary'),
-      h('label', { class: 'btn file-btn' }, '백업 불러오기', fileInput),
-      button('샘플 데이터 불러오기', () => replaceAll(store, '지금 데이터를 가상 샘플 데이터(직원 30명)로 모두 바꿀까요?', buildSampleState(today), '샘플 데이터를 불러왔습니다.')),
-      button('전체 초기화', () => replaceAll(store, '모든 데이터를 지울까요? 먼저 백업을 내려받아 두세요.', createEmptyState(), '초기화했습니다.'), 'btn-danger')))
+      h('label', { class: 'btn file-btn' }, '백업 불러오기', fileInput)),
+    h('div', { class: 'danger-zone' },
+      h('p', { class: 'muted' }, '아래 작업은 지금 데이터를 모두 바꾸거나 지웁니다. 먼저 백업을 내려받아 두세요.'),
+      h('div', { class: 'actions wrap' },
+        button('샘플 데이터 불러오기', () => replaceAll(store, '지금 데이터를 가상 샘플 데이터(직원 30명)로 모두 바꿀까요?', buildSampleState(today), '샘플 데이터를 불러왔습니다.')),
+        button('전체 초기화', () => replaceAll(store, '모든 데이터를 지울까요? 먼저 백업을 내려받아 두세요.', createEmptyState(), '초기화했습니다.'), 'btn-danger'))))
 }
 
 export const renderSettings = ({ store, state, today, sync }) => h('div', {},

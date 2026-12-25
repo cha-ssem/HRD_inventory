@@ -16,7 +16,7 @@
 .doc-stats dd { margin: 0; font-size: 1.15rem; font-weight: 700; }
 .doc-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
 .doc-table th, .doc-table td { padding: 5px 8px; border: 1px solid #aaa; text-align: left; vertical-align: middle; }
-.doc-table th { background: #eef1f5; font-weight: 600; white-space: nowrap; }
+.doc-table th { background: #eef1f5; color: #4b5565; font-weight: 600; white-space: nowrap; }
 .doc-table td.num { text-align: right; }
 .doc-table td.empty { color: #666; text-align: center; }
 .doc-ledger .doc-table th:nth-child(9) { width: 110px; }
