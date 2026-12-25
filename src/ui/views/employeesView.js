@@ -3,7 +3,7 @@ import { addEmployee, searchEmployees, STATUSES } from '../../domain/employees.j
 import { toCsv } from '../../domain/csv.js'
 import { departmentName } from '../../domain/organization.js'
 import {
-  badge, button, createViewState, field, input, pageHeader, section, select, table,
+  badge, button, createViewState, field, input, pageHeader, section, select, STATUS_TONE, table,
 } from '../components.js'
 import { clear, downloadText, h, readFileText, readForm } from '../dom.js'
 import { runAction, toast } from '../feedback.js'
@@ -12,8 +12,6 @@ import { employeeFields } from './employeeForm.js'
 const MAX_FILE_BYTES = 1024 * 1024
 
 const filters = createViewState({ query: '', deptId: '', status: 'employed' })
-
-const STATUS_TONE = { 재직: 'ok', 휴직: 'warn', 퇴사: 'muted' }
 
 const listTable = (state) => {
   const list = searchEmployees(state.employees, filters.get())

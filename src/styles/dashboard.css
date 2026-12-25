@@ -1,4 +1,4 @@
-/* 대시보드와 부서 현황: PC(1280×800)에서 스크롤 없이 모두 보이게 촘촘히 놓는다 */
+/* 대시보드, 부서 현황, 직원 상세: PC(1280×800)에서 스크롤 없이 모두 보이게 촘촘히 놓는다 */
 .page:has(.compact) { padding-top: 14px; padding-bottom: 16px; }
 .compact .page-head { margin-bottom: 10px; }
 .compact .page-head > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
@@ -36,7 +36,19 @@
   .dept-main { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
 }
 
-.compact .dept-main th, .compact .dept-main td { padding-block: 3px; }
+.compact .dept-main th, .compact .dept-main td, .compact .dense th, .compact .dense td { padding-block: 3px; }
+
+/* 직원 상세 */
+.edit-panel > summary { display: none; }
+.edit-panel:not([open]) { display: none; }
+.compact > .edit-panel { margin-bottom: 12px; }
+.page-head h1 .badge { vertical-align: middle; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; margin-bottom: 6px; }
+.compact .panel-head h2 { margin: 0; }
+.compact .training-summary p, .compact .dense .panel p { margin: 0 0 6px; }
+.compact .dense thead th { vertical-align: bottom; }
+.cycle-average { font-size: 0.82rem; font-weight: 400; }
+.review-tables { display: grid; gap: 16px; }
 
 /* 휴가: 그래프와 명단을 나란히 */
 .leave-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px 32px; }
@@ -56,6 +68,11 @@
 .week-label { padding-top: 4px; color: var(--muted); font-size: 0.8rem; text-align: center; white-space: nowrap; }
 
 @media (max-width: 860px) {
+  /* 두 회차와 변화가 옆으로 밀지 않아도 보이게 */
+  .review-tables th { white-space: normal; }
+  .review-tables th, .review-tables td { padding-inline: 5px; }
+  .review-tables th .badge { display: table; margin: 2px 0 2px auto; }
+  .review-tables th:last-child, .review-tables td.num { white-space: nowrap; }
   .compact .page-head { flex-wrap: wrap; }
   .compact .stats { gap: 8px; }
   .compact .stat { flex-direction: column; gap: 0; padding: 8px 12px; }

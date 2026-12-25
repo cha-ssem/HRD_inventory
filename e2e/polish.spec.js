@@ -44,6 +44,7 @@ test('되돌리기 어려운 버튼은 자주 쓰는 버튼과 떨어져 있다'
   expect(await distance(settings.getByRole('button', { name: '백업 내려받기' }), settings.getByRole('button', { name: '전체 초기화' }))).toBeGreaterThan(40)
   await page.goto('/#/employees')
   await page.locator('main tbody a').first().click()
+  await page.getByRole('button', { name: '정보 수정' }).click()
   const save = page.getByRole('form', { name: '직원 정보 수정' }).getByRole('button', { name: '저장' })
   expect(await distance(save, page.getByRole('button', { name: '퇴사 처리' }))).toBeGreaterThan(40)
 })

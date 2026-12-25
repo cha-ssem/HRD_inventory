@@ -100,6 +100,8 @@ test('다른 탭에서 바뀌어도 입력이 남고, 고치던 칸이 바뀌었
   const id = await page.evaluate(() => JSON.parse(localStorage.getItem('hr-web:v1')).employees[0].id)
   await page.goto(`/#/employee?id=${id}`)
   await other.goto(`/#/employee?id=${id}`)
+  await page.getByRole('button', { name: '정보 수정' }).click()
+  await other.getByRole('button', { name: '정보 수정' }).click()
   const mine = form(page, '직원 정보 수정')
   await mine.getByLabel('직무').fill('내가 고치는 직무')
   await form(other, '직원 정보 수정').getByLabel('직무').fill('다른 탭 직무')

@@ -72,6 +72,7 @@ test('M4 퇴사일 이후 기록이 있으면 확인창에 건수를 보여 주�
   await expect(page.getByText('휴가 1일을 기록했습니다.')).toBeVisible()
   await page.goto('/#/employees')
   await page.getByRole('link', { name, exact: true }).click()
+  await page.getByRole('button', { name: '정보 수정' }).click()
   await page.getByLabel('퇴사일').fill('2026-12-31')
   await page.getByRole('button', { name: '퇴사 처리' }).click()
   await expect(page.getByRole('dialog')).toContainText('퇴사일 이후 기록 1건(근태 0, 휴가 1, 교육 0)은 함께 「취소」로 바뀝니다.')

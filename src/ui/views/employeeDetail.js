@@ -1,16 +1,19 @@
-import { findCourse } from '../../domain/courses.js'
+import { isMandatoryUrgent } from '../../domain/dashboardQuestions.js'
 import { yearOf } from '../../domain/dates.js'
 import { employeeTraining } from '../../domain/employeeTraining.js'
 import { findEmployee, recordsAfter, retireEmployee, updateEmployee } from '../../domain/employees.js'
-import { annualLeaveBalance, findLeaveType } from '../../domain/leave.js'
+import { annualLeaveBalance } from '../../domain/leave.js'
 import { departmentName } from '../../domain/organization.js'
 import { employeeResults } from '../../domain/reviews.js'
 import {
-  badge, field, input, pageHeader, section, table,
+  badge, button, field, input, pageHeader, section, statCard, STATUS_TONE,
 } from '../components.js'
 import { formatNumber, h, readForm } from '../dom.js'
 import { confirmDialog, runAction } from '../feedback.js'
 import { employeeFields } from './employeeForm.js'
+import {
+  attendancePanel, leavePanel, reviewPanel, showRecordsOf, trainingPanel,
+} from './employeeRecords.js'
 
 const editForm = (state, store, emp) => {
   const form = h('form', { class: 'form', 'aria-label': '직원 정보 수정' },
@@ -44,80 +47,43 @@ const retireForm = (store, emp, today) => {
   return form
 }
 
-const sorted = (list, key) => list.toSorted((a, b) => b[key].localeCompare(a[key]))
-const cancelledMark = (r) => (r.cancelled ? badge('취소', 'muted') : '')
-
-const trainingTable = (state, emp) => table([
-  { label: '교육일', render: (r) => r.date },
-  { label: '과정', render: (r) => findCourse(state, r.courseId)?.title ?? '(삭제된 과정)' },
-  { label: '시간', class: 'num', render: (r) => formatNumber(r.hours) },
-  { label: '이수', render: (r) => (r.completed ? '이수' : '미이수') },
-  { label: '', render: cancelledMark },
-], sorted(state.enrollments.filter((r) => r.employeeId === emp.id), 'date'), '교육 기록이 없습니다.')
-
-const trainingSummary = (state, emp, today) => {
-  const { years, mandatoryIncomplete } = employeeTraining(state, emp.id, yearOf(today))
-  const [current, ...past] = years
-  return h('div', { class: 'training-summary' },
-    h('p', {}, h('strong', {}, `${current.year}년 이수 ${formatNumber(current.hours)}시간 (${current.count}건)`),
-      ...past.map((y) => ` · ${y.year}년 ${formatNumber(y.hours)}시간`)),
-    mandatoryIncomplete.length
-      ? h('p', { class: 'warn-text' }, `${current.year}년 못 마친 의무교육: `,
-        mandatoryIncomplete.map((m) => `${m.title} (${formatNumber(m.done)} / ${formatNumber(m.required)}시간)`).join(', '))
-      : h('p', { class: 'muted' }, `${current.year}년 의무교육을 모두 마쳤습니다.`))
+// 수정 양식은 접어 두고 제목 옆 [정보 수정]으로 펼친다. details라서 다시 그려져도 펼친 상태와 입력이 남는다 (drafts.js)
+const editPanel = (state, store, emp, today) => {
+  const retire = emp.status === '퇴사'
+    ? h('p', { class: 'muted' }, '퇴사한 직원입니다.')
+    : h('div', { class: 'danger-zone' }, h('p', { class: 'muted' }, '퇴사할 때만 씁니다. 지난 기록은 그대로 남습니다.'), retireForm(store, emp, today))
+  const panel = h('details', { class: 'panel edit-panel', id: 'employee-edit' }, h('summary', {}, '직원 정보 수정'), editForm(state, store, emp), retire)
+  const toggle = button('정보 수정', () => { panel.open = !panel.open }, '', { 'aria-expanded': 'false', 'aria-controls': 'employee-edit' })
+  panel.addEventListener('toggle', () => toggle.setAttribute('aria-expanded', String(panel.open)))
+  return { panel, toggle }
 }
 
-const scoreText = (s) => h('span', {}, `${s.score} / ${s.competency?.scaleMax ?? ''}`,
-  s.previous ? h('div', { class: 'muted' }, `수정본 v${s.version} · 이전 ${s.previous.score}점`) : '')
-
-const commentText = (s) => h('span', {}, s.comment,
-  s.previous ? h('div', { class: 'muted' }, `수정 사유: ${s.previous.reason}`) : '')
-
-const leaveSection = (state, emp, today) => {
-  const balance = annualLeaveBalance(state, emp.id, today)
-  return section('휴가와 연차',
-    h('p', {}, `연차 기간 ${balance.periodStart} ~ ${balance.periodEnd} · 발생 ${formatNumber(balance.granted)}일 · 사용 ${formatNumber(balance.used)}일 · `,
-      h('strong', {}, `잔여 ${formatNumber(balance.remaining)}일`)),
-    table([
-      { label: '기간', render: (r) => (r.startDate === r.endDate ? r.startDate : `${r.startDate} ~ ${r.endDate}`) },
-      { label: '종류', render: (r) => findLeaveType(state, r.leaveTypeId)?.name ?? '' },
-      { label: '일수', class: 'num', render: (r) => formatNumber(r.days) },
-      { label: '', render: cancelledMark },
-    ], sorted(state.leaves.filter((r) => r.employeeId === emp.id), 'startDate'), '휴가 기록이 없습니다.'))
+const summaryCards = (balance, training, latest, today) => {
+  const [thisYear] = training.years
+  const remaining = training.mandatoryIncomplete.length
+  return h('div', { class: 'stats' },
+    statCard('연차 잔여', `${formatNumber(balance.remaining)}일`, '#/attendance?tab=balance', balance.remaining < 0 ? 'warn' : ''),
+    statCard(`${thisYear.year}년 교육`, `${formatNumber(thisYear.hours)}시간`, '#/training'),
+    statCard('남은 의무교육', `${remaining}개`, '#/training?tab=mandatory', remaining && isMandatoryUrgent(today) ? 'warn' : ''),
+    statCard(latest ? `${latest.cycle.name} 평균` : '최근 평가 평균', latest ? `${formatNumber(latest.average)}점` : '-', '#/reviews?tab=results'))
 }
 
-const attendanceTable = (state, emp) => table([
-  { label: '날짜', render: (r) => r.date },
-  { label: '구분', render: (r) => r.type },
-  { label: '메모', render: (r) => r.note },
-  { label: '', render: cancelledMark },
-], sorted(state.attendance.filter((r) => r.employeeId === emp.id), 'date').slice(0, 20), '근태 기록이 없습니다.')
-
-const changeText = (value) => (value === null ? '' : `${value > 0 ? '▲' : value < 0 ? '▼' : ''}${formatNumber(Math.abs(value))}`)
-
-const reviewSection = (state, emp) => {
-  const results = employeeResults(state, emp.id)
-  if (results.length === 0) return section('역량 평가 결과', h('p', { class: 'muted' }, '평가 기록이 없습니다.'))
-  return section('역량 평가 결과', results.map((r) => h('div', { class: 'review-block' },
-    h('h3', {}, `${r.cycle.name} · 평균 ${formatNumber(r.average)}점 `, r.change === null ? '' : h('span', { class: 'muted' }, `(지난 회차 대비 ${changeText(r.change)})`), ' ', badge(r.cycle.status, r.cycle.status === '확정' ? 'ok' : 'warn')),
-    table([
-      { label: '역량', render: (s) => s.competency?.name ?? '' },
-      { label: '점수', class: 'num', render: scoreText },
-      { label: '변화', class: 'num', render: (s) => changeText(s.change) },
-      { label: '의견', render: commentText },
-    ], r.scores))))
-}
+const factsText = (state, emp) => [
+  departmentName(state, emp.deptId), emp.rank, emp.job, emp.employmentType, `입사 ${emp.hireDate}`, emp.leaveDate ? `퇴사 ${emp.leaveDate}` : '',
+].filter(Boolean).join(' · ')
 
 export const renderEmployeeDetail = ({ store, state, params, today }) => {
   const emp = findEmployee(state, params.id)
   if (!emp) return h('div', {}, pageHeader('직원 정보'), section('', h('p', {}, '직원을 찾을 수 없습니다. ', h('a', { href: '#/employees' }, '직원 목록으로'))))
-  return h('div', {},
-    pageHeader(`${emp.name} (${emp.empNo})`, `${departmentName(state, emp.deptId)} · ${emp.rank} · 입사 ${emp.hireDate}${emp.leaveDate ? ` · 퇴사 ${emp.leaveDate}` : ''}`,
-      h('a', { class: 'btn', href: '#/employees' }, '목록으로')),
-    h('div', { class: 'two-col' },
-      section('기본 정보', editForm(state, store, emp), emp.status === '퇴사' ? h('p', { class: 'muted' }, '퇴사한 직원입니다.') : h('div', { class: 'danger-zone' }, h('p', { class: 'muted' }, '퇴사할 때만 씁니다. 지난 기록은 그대로 남습니다.'), retireForm(store, emp, today))),
-      leaveSection(state, emp, today)),
-    section('교육 이력', trainingSummary(state, emp, today), trainingTable(state, emp)),
-    section('최근 근태 (20건)', attendanceTable(state, emp)),
-    reviewSection(state, emp))
+  showRecordsOf(emp.id)
+  const edit = editPanel(state, store, emp, today)
+  const balance = annualLeaveBalance(state, emp.id, today)
+  const training = employeeTraining(state, emp.id, yearOf(today))
+  return h('div', { class: 'compact' },
+    pageHeader([`${emp.name} (${emp.empNo}) `, badge(emp.status, STATUS_TONE[emp.status])], factsText(state, emp),
+      edit.toggle, h('a', { class: 'btn', href: '#/employees' }, '목록으로')),
+    edit.panel,
+    summaryCards(balance, training, employeeResults(state, emp.id)[0], today),
+    h('div', { class: 'two-col dense' }, trainingPanel(state, emp, training), reviewPanel(state, emp)),
+    h('div', { class: 'two-col dense' }, leavePanel(state, emp, balance), attendancePanel(state, emp)))
 }

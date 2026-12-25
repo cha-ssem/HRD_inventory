@@ -5,6 +5,7 @@ import { connectSheet, createFakeSheet, syncBar } from './sheetHelpers.js'
 
 const editJob = async (page, empId, job) => {
   await page.goto(`/#/employee?id=${empId}`)
+  await page.getByRole('button', { name: '정보 수정' }).click()
   const form = page.getByRole('form', { name: '직원 정보 수정' })
   await form.getByLabel('직무').fill(job)
   await form.getByRole('button', { name: '저장' }).click()
@@ -18,7 +19,8 @@ const syncNow = async (page) => {
 
 const jobOf = async (page, empId) => {
   await page.goto(`/#/employee?id=${empId}`)
-  return page.getByRole('form', { name: '직원 정보 수정' }).getByLabel('직무').inputValue()
+  // 양식은 접혀 있어도 저장된 값을 담고 있다
+  return page.getByRole('form', { name: '직원 정보 수정', includeHidden: true }).getByLabel('직무').inputValue()
 }
 
 test('두 PC가 같은 직원을 고치면 뒤에 맞춘 PC에 안내하고, 고른 대로 두 PC를 맞춘다', async ({ browser }) => {

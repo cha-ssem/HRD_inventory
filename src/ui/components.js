@@ -45,6 +45,9 @@ export const table = (columns, rows, emptyMessage = '기록이 없습니다.') =
 
 export const badge = (text, tone = '') => h('span', { class: `badge ${tone}` }, text)
 
+// 직원 상태 표시 색
+export const STATUS_TONE = { 재직: 'ok', 휴직: 'warn', 퇴사: 'muted' }
+
 export const button = (label, onClick, tone = '', attrs = {}) => h('button', { type: 'button', class: `btn ${tone}`, onClick, ...attrs }, label)
 
 export const tabs = (items, current, onSelect) =>
