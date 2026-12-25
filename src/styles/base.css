@@ -157,3 +157,10 @@ td > .inline-form { margin: 0; align-items: center; }
 .diff th[scope='row'] { width: 140px; font-weight: 600; color: var(--muted); }
 .diff td.mine { background: var(--warn-soft); }
 .conflict .actions { margin-top: 10px; }
+
+/* 수료증 가리기 (Step 2-4) */
+.mask-canvas { display: block; max-width: 100%; max-height: 60vh; border: 1px solid var(--line); border-radius: 6px; cursor: crosshair; touch-action: none; }
+.mask-canvas.locked { cursor: default; }
+.mask-tools { margin: 10px 0; }
+.field-warning { margin: 0; color: var(--warn); }
+.field-warning:empty { display: none; }

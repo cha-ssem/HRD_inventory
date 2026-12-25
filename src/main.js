@@ -49,7 +49,7 @@ const parseHash = () => {
 
 const store = createStore({ storage: createStorage(getBrowserStorageBackend()), ctx: browserCtx() })
 // 구글 시트 연결 (Step 2-1). 연결하지 않았으면 아무 요청도 보내지 않는다.
-const sync = createSyncEngine({ store, kv: getBrowserStorageBackend(), createClient: (config) => createSyncClient(config), timers: window })
+const sync = createSyncEngine({ store, kv: getBrowserStorageBackend(), createClient: (config, options) => createSyncClient({ ...config, ...options }), timers: window })
 // 브라우저 탭 아이콘 (부품·현장점검 통합관리와 같은 로고)
 document.getElementById('app-icon')?.setAttribute('href', faviconUrl)
 const app = document.getElementById('app')

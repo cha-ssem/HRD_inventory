@@ -349,3 +349,20 @@ describe('Step 2-3 겹친 기록', () => {
     expect(nameOf(b, id)).toBe('뒤에 올림')
   })
 })
+
+describe('Step 2-4 수료증 읽기 요청', () => {
+  it('연결했을 때만 보내고, 보통 요청보다 오래 기다린다', async () => {
+    const seen = []
+    const engine = createSyncEngine({
+      store: createPc('a').store, kv: memoryKv(), timers: fakeTimers(), isOnline: () => true,
+      createClient: (config, options) => ({ request: async (action, payload) => {
+        seen.push({ action, payload, options })
+        return action === 'readCertificate' ? { ok: true } : { ok: false, code: 'UNAUTHORIZED', error: 'x' }
+      } }),
+    })
+    expect(await engine.readCertificate({ requestId: 'r', image: 'QUJD' })).toMatchObject({ ok: false, code: 'NOT_CONNECTED' })
+    await engine.connect({ url: URL, token: TOKEN })
+    expect(await engine.readCertificate({ requestId: 'r', image: 'QUJD' })).toEqual({ ok: true })
+    expect(seen.at(-1)).toEqual({ action: 'readCertificate', payload: { requestId: 'r', image: 'QUJD' }, options: { timeoutMs: 90_000 } })
+  })
+})

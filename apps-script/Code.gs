@@ -1,6 +1,6 @@
 /**
  * 인사관리·개발 통합시스템 - 구글 시트 연동 서버
- * 설치: 구글 시트 → 확장 프로그램 → Apps Script에 이 폴더의 파일(Code, SyncLogic, Sheet)을 붙여넣고
+ * 설치: 구글 시트 → 확장 프로그램 → Apps Script에 이 폴더의 파일(Code, SyncLogic, Sheet, Certificate)을 붙여넣고
  *       setup()을 한 번 실행한 뒤 웹 앱으로 배포한다. 실행 로그에 나온 접속 키를 프로그램 설정에 입력한다.
  * 모든 요청은 POST(본문 JSON)이며, 접속 키(스크립트 속성 APP_TOKEN)가 맞아야 처리한다.
  */
@@ -29,7 +29,7 @@ function handleRequest(body) {
   if (!request.ok) return fail('BAD_REQUEST', request.error)
   var props = PropertiesService.getScriptProperties()
   if (!checkToken(request.value.token, props.getProperty('APP_TOKEN'))) return fail('UNAUTHORIZED', '접속 키가 맞지 않습니다.')
-  var handlers = { ping: handlePing, pull: handlePull, push: handlePush, replaceAll: handleReplaceAll }
+  var handlers = { ping: handlePing, pull: handlePull, push: handlePush, replaceAll: handleReplaceAll, readCertificate: handleReadCertificate }
   var action = request.value.action
   var handler = handlers[action]
   if (!handler) return fail('UNKNOWN_ACTION', '알 수 없는 요청입니다. Apps Script를 최신 버전으로 다시 배포하세요.')

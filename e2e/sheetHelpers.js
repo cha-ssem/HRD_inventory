@@ -5,8 +5,9 @@ import { loadAppsScript } from '../tests/support/fakeGoogle.js'
 export const TOKEN = 'k'.repeat(32)
 export const SHEET_URL = 'https://script.google.com/macros/s/E2E_TEST_DEPLOY/exec'
 
-export const createFakeSheet = () => {
-  const gs = loadAppsScript({ properties: { APP_TOKEN: TOKEN } })
+// fetch: 가짜 AI 응답 (수료증 읽기 검사). 실제 AI는 부르지 않는다
+export const createFakeSheet = ({ fetch, properties = {} } = {}) => {
+  const gs = loadAppsScript({ properties: { APP_TOKEN: TOKEN, ...properties }, ...(fetch ? { fetch } : {}) })
   const state = { failStatus: 0 }
   const attach = (context) => context.route('https://script.google.com/**', async (route) => {
     if (state.failStatus) return route.fulfill({ status: state.failStatus, body: 'error' })

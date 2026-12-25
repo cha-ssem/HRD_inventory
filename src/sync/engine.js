@@ -11,6 +11,8 @@ import { runSync } from './syncRun.js'
 export { SYNC_CONFLICTS_KEY, SYNC_KEY, SYNC_STATUS_KEY }
 const DEBOUNCE_MS = 3000
 const INTERVAL_MS = 60_000
+// 수료증 읽기는 AI 응답을 기다리므로 보통 요청(30초)보다 오래 기다린다
+const CERTIFICATE_TIMEOUT_MS = 90_000
 const OFFLINE_MESSAGE = '인터넷이 끊겨 있습니다. 연결되면 보냅니다.'
 
 const okMessage = (result) =>
@@ -166,8 +168,16 @@ export const createSyncEngine = ({
     return { ok: true }
   }
 
+  // 수료증 사진 읽기 (Step 2-4). 기록 맞추기와 따로 보내고, 결과는 저장하지 않고 돌려주기만 한다
+  const readCertificate = async ({ requestId, image }) => {
+    const config = db.saved()?.config
+    if (!config) return { ok: false, code: 'NOT_CONNECTED', error: '수료증 읽기는 구글 시트를 연결해야 쓸 수 있습니다. 설정에서 연결해 주세요.' }
+    if (!isOnline()) return { ok: false, code: 'OFFLINE', error: '인터넷이 끊겨 있습니다. 연결한 뒤 다시 시도해 주세요.' }
+    return createClient(config, { timeoutMs: CERTIFICATE_TIMEOUT_MS }).request('readCertificate', { requestId, image })
+  }
+
   // 다른 탭이 상태를 바꿨을 때(브라우저 storage 이벤트) 부른다
   const refresh = () => notify()
 
-  return { connect, disconnect, syncNow, start, subscribe, getStatus, refresh, resolveConflict }
+  return { connect, disconnect, syncNow, start, subscribe, getStatus, refresh, resolveConflict, readCertificate }
 }

@@ -12,8 +12,9 @@ const deptChecks = (state, selected) =>
     state.departments.filter((d) => d.active).map((d) =>
       h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'targetDeptIds', value: d.id, 'data-multi': '1', checked: selected.includes(d.id) }), d.name)))
 
-const courseForm = (state, store, course, rerender) => {
-  const c = course ?? { category: '직무', method: '사내', targetDeptIds: [] }
+// preset: 수료증 화면의 「새 과정으로 등록」에서 넘어온 과정명·시간 (Step 2-4)
+const courseForm = (state, store, course, rerender, preset) => {
+  const c = course ?? { category: '직무', method: '사내', targetDeptIds: [], ...preset }
   const form = h('form', { class: 'form', 'aria-label': course ? '교육과정 수정' : '교육과정 등록' },
     h('div', { class: 'grid' },
       field('과정명', input('title', { value: c.title ?? '', required: true, maxlength: 60 })),
@@ -45,11 +46,12 @@ const targetText = (state, course) => (course.targetDeptIds.length === 0
   ? '전체'
   : course.targetDeptIds.map((id) => state.departments.find((d) => d.id === id)?.name).join(', '))
 
-export const renderCourses = ({ store, state, rerender }) => {
+export const renderCourses = ({ store, state, params, rerender }) => {
+  const preset = params.title && !state.courses.some((c) => c.title === params.title) ? { title: params.title.slice(0, 60), hours: params.hours, method: '외부' } : {}
   const current = state.courses.find((c) => c.id === editing.get().id)
   return h('div', {},
     pageHeader('교육과정', '법정 의무교육의 종류와 시간은 회사 규모·업종에 따라 다르므로, 노무·안전 담당자가 확인한 값으로 등록합니다.'),
-    section(current ? `「${current.title}」 수정` : '과정 등록', courseForm(state, store, current, rerender)),
+    section(current ? `「${current.title}」 수정` : '과정 등록', courseForm(state, store, current, rerender, preset)),
     section('과정 목록', table([
       { label: '과정명', render: (c) => c.title },
       { label: '분류', render: (c) => (c.mandatory ? badge(c.category, 'warn') : c.category) },

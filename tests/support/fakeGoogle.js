@@ -44,10 +44,12 @@ const createSheet = () => {
 }
 
 // HR-WEB Apps Script 파일을 가짜 Google 서비스 위에서 실행한다
-export const loadAppsScript = ({ properties = {}, tryLock = () => true } = {}) => {
+// fetch: AI 호출을 대신하는 함수 (url, options) => ({ status, body }). now: 하루 한도 검사용 시각
+export const loadAppsScript = ({ properties = {}, tryLock = () => true, fetch = () => { throw new Error('외부 연결 없음') }, clock = { day: '2026-12-25' } } = {}) => {
   const sheets = {}
   const props = { ...properties }
   const logs = []
+  const cache = new Map()
   let uuid = 0
   const context = vm.createContext({
     console: { log: (...args) => logs.push(args.join(' ')), error: (...args) => logs.push(args.join(' ')) },
@@ -61,7 +63,21 @@ export const loadAppsScript = ({ properties = {}, tryLock = () => true } = {}) =
       }),
     },
     LockService: { getScriptLock: () => ({ tryLock, releaseLock: () => {} }) },
+    CacheService: {
+      getScriptCache: () => ({
+        get: (key) => cache.get(key) ?? null,
+        put: (key, value) => { cache.set(key, String(value)) },
+        remove: (key) => { cache.delete(key) },
+      }),
+    },
+    UrlFetchApp: {
+      fetch: (url, options) => {
+        const { status = 200, body = {} } = fetch(url, options)
+        return { getResponseCode: () => status, getContentText: () => (typeof body === 'string' ? body : JSON.stringify(body)) }
+      },
+    },
     Utilities: {
+      formatDate: () => clock.day,
       getUuid: () => {
         uuid += 1
         return `uuid-${uuid}-0000-0000`
@@ -84,9 +100,9 @@ export const loadAppsScript = ({ properties = {}, tryLock = () => true } = {}) =
     },
   })
   const dir = resolve(dirname(fileURLToPath(import.meta.url)), '../../apps-script')
-  for (const file of ['SyncLogic.gs', 'Code.gs', 'Sheet.gs']) {
+  for (const file of ['SyncLogic.gs', 'Code.gs', 'Sheet.gs', 'Certificate.gs']) {
     vm.runInContext(readFileSync(resolve(dir, file), 'utf-8'), context)
   }
   const post = (body) => JSON.parse(context.doPost({ postData: { contents: JSON.stringify(body) } }).text)
-  return { context, sheets, props, logs, post }
+  return { context, sheets, props, logs, post, cache, clock }
 }

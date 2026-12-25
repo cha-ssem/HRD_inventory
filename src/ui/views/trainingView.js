@@ -9,6 +9,7 @@ import {
 } from '../components.js'
 import { formatNumber, h, readForm } from '../dom.js'
 import { confirmDialog, runAction } from '../feedback.js'
+import { certificatePanel } from './certificateView.js'
 
 const view = createViewState({ year: 0 })
 
@@ -80,12 +81,17 @@ const mandatoryPanel = (state, today, rerender) => {
       ], row.incomplete, '모두 이수했습니다.'))))
 }
 
-export const renderTraining = ({ store, state, params, today, rerender, navigate }) => {
-  const tab = params.tab === 'mandatory' ? 'mandatory' : 'record'
+const TABS = [['record', '수강 기록'], ['certificate', '수료증으로 기록'], ['mandatory', '의무교육 점검']]
+
+export const renderTraining = ({ store, sync, state, params, today, rerender, navigate }) => {
+  const tab = TABS.some(([key]) => key === params.tab) ? params.tab : 'record'
+  const content = {
+    record: () => [section('수강 기록 입력', recordForm(state, store, today)), section('최근 기록 (50건)', recordsTable(state, store))],
+    certificate: () => certificatePanel({ store, sync, today }),
+    mandatory: () => mandatoryPanel(state, today, rerender),
+  }
   return h('div', {},
     pageHeader('교육 이력', '집합 교육은 여러 직원을 골라 한 번에 기록합니다. 잘못 입력한 기록은 지우지 않고 취소합니다.'),
-    tabs([['record', '수강 기록'], ['mandatory', '의무교육 점검']], tab, (key) => navigate(`/training?tab=${key}`)),
-    tab === 'mandatory'
-      ? mandatoryPanel(state, today, rerender)
-      : [section('수강 기록 입력', recordForm(state, store, today)), section('최근 기록 (50건)', recordsTable(state, store))])
+    tabs(TABS, tab, (key) => navigate(`/training?tab=${key}`)),
+    content[tab]())
 }

@@ -33,7 +33,11 @@ export const confirmDialog = (message, confirmLabel = '확인') => new Promise((
       h('button', { type: 'button', class: 'btn', onClick: () => close(false) }, '취소'),
       h('button', { type: 'button', class: 'btn btn-primary', onClick: () => close(true) }, confirmLabel)),
   )
-  dialog.addEventListener('cancel', () => resolve(false))
+  // Esc로 닫을 때도 창 요소를 남기지 않는다 (2-0 리뷰 L1)
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault()
+    close(false)
+  })
   document.body.append(dialog)
   dialog.showModal()
 })
