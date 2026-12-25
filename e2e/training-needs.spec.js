@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test'
 import { loadSample } from './helpers.js'
 
-const summary = (page, name) => page.locator('.panel', { hasText: '역량별 요약' }).locator('tbody tr', { hasText: name })
+const summary = (page, name) => page.locator('.needs-table tbody tr', { hasText: name })
 
 test('과정에 키우는 역량을 연결하면 추천에 나온다', async ({ page }) => {
   await loadSample(page)

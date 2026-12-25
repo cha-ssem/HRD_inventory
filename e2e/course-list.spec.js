@@ -5,6 +5,8 @@ import { loadSample } from './helpers.js'
 const row = (page, name) => page.locator('main tbody tr', { hasText: name })
 const form = (page, name) => page.getByRole('form', { name })
 
+const rowHeights = (page) => page.locator('main tbody tr').evaluateAll((els) => [...new Set(els.map((el) => Math.round(el.getBoundingClientRect().height)))])
+
 test.beforeEach(async ({ page }) => {
   await loadSample(page)
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -15,7 +17,9 @@ test.beforeEach(async ({ page }) => {
 test('과정 12개가 PC(1280×800)에서 스크롤 없이 보이고, 과정 수가 나온다', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(800)
   await expect(page.locator('.title-count')).toHaveText('과정 목록12개')
-  await expect(page.locator('main thead th')).toHaveText(['과정명', '분류', '방식', '시간', '의무 (연간)', '대상', '키우는 역량', ''])
+  // 다른 화면의 표와 줄 높이가 같다
+  expect(await rowHeights(page)).toEqual([33])
+  await expect(page.locator('main thead th')).toHaveText(['과정명', '분류', '방식', '시간', '의무', '교육 기간', '올해 이수', '대상', '키우는 역량', ''])
 })
 
 test('[과정 등록]을 누르면 양식이 펼쳐지고, 등록하면 접히며 목록에 나온다', async ({ page }) => {

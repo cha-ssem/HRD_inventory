@@ -8,7 +8,7 @@ import { recordLeave } from '../domain/leave.js'
 import { addDepartment } from '../domain/organization.js'
 import { addCompetency, addCycle, closeCycle, competenciesFor, saveScore } from '../domain/reviews.js'
 import {
-  ATTENDANCE_SAMPLE_TYPES, FAMILY_NAMES, GIVEN_NAMES, SAMPLE_COMPETENCIES, SAMPLE_COURSE_COMPETENCIES, SAMPLE_COURSES, SAMPLE_DEPARTMENTS, SAMPLE_UPCOMING_LEAVES,
+  ATTENDANCE_SAMPLE_TYPES, FAMILY_NAMES, GIVEN_NAMES, SAMPLE_COMPETENCIES, SAMPLE_COURSE_COMPETENCIES, SAMPLE_COURSE_PERIODS, SAMPLE_COURSES, SAMPLE_DEPARTMENTS, SAMPLE_UPCOMING_LEAVES,
 } from './sampleCatalog.js'
 
 // 항상 같은 샘플이 나오도록 씨앗값을 고정한 난수
@@ -150,6 +150,13 @@ const linkCourses = (state, ctx) => state.courses.reduce((s, course) => {
   return competencyIds.length ? must(updateCourse(s, course.id, { ...course, competencyIds }, ctx)) : s
 }, state)
 
+const scheduleCourses = (state, today, ctx) => state.courses.reduce((s, course) => {
+  const period = SAMPLE_COURSE_PERIODS[course.title]
+  if (!period) return s
+  const base = period.week ? mondayOf(today) : today
+  return must(updateCourse(s, course.id, { ...course, startDate: addDays(base, period.start), endDate: addDays(base, period.end) }, ctx))
+}, state)
+
 export const buildSampleState = (today) => {
   const ctx = sampleCtx(today)
   const rand = seeded(20261224)
@@ -162,6 +169,7 @@ export const buildSampleState = (today) => {
     (s) => buildLeaves(s, today, rand, ctx),
     (s) => buildReviews(s, today, rand, ctx),
     (s) => linkCourses(s, ctx),
+    (s) => scheduleCourses(s, today, ctx),
   ]
   return steps.reduce((s, stepFn) => stepFn(s), withDepts)
 }

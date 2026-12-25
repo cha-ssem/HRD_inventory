@@ -53,6 +53,10 @@
 /* 부서 현황 첫 화면 */
 .stat-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .stat-note { color: var(--muted); font-size: 0.88rem; white-space: nowrap; }
+@media (max-width: 860px) {
+  .stat-row { flex-wrap: wrap; gap: 0 8px; }
+  .stat-note { white-space: normal; }
+}
 .zero { color: var(--muted); }
 .has-count { font-weight: 600; }
 .bar-cell { display: grid; grid-template-columns: minmax(60px, 1fr) max-content; align-items: center; gap: 10px; min-width: 150px; }
@@ -102,6 +106,47 @@
 .panel-tools .filters { align-items: center; }
 .panel-tools .check { padding: 0; }
 .panel-tools ~ p { margin: 6px 0; }
+/* 누르면 표를 거르는 카드 */
+button.stat { font: inherit; text-align: left; cursor: pointer; }
+.stat[aria-pressed=true] { background: var(--blue-soft); }
+
+/* 월별 현황·연차: 묶음 제목과 항목 제목 두 줄이 함께 메뉴 아래에 남는다 */
+.compact .grouped-table .group-row > * { height: 28px; padding-block: 3px; line-height: 22px; background: #fafbfc; border-bottom: 0; }
+.grouped-table .group-row th { color: var(--ink); }
+.grouped-table .group-start { border-left: 1px solid var(--line); }
+/* 연차 기간: 오른쪽에 붙은 잔여 숫자와 떨어뜨린다 */
+.compact .status-table .nowrap { padding-left: 32px; white-space: nowrap; }
+@media (min-width: 861px) and (max-width: 1099px) {
+  /* 좁은 창에서는 남은 날을 다음 줄로 내려 표가 옆으로 넘치지 않게 한다 */
+  .compact .status-table .nowrap { padding-left: 20px; white-space: normal; }
+}
+@media (min-width: 1100px) {
+  /* 근태와 연차를 반씩: 가운데 선이 요약 카드 2번과 3번 사이에 온다. 합이 50% + 50% */
+  .status-table .group-row + tr th { width: 5%; }
+  .status-table .group-row + tr th:nth-child(1) { width: 9%; }
+  .status-table .group-row + tr th:nth-child(2) { width: 11%; }
+  .status-table .group-row + tr th:nth-child(n + 9) { width: 6%; }
+  .status-table .group-row + tr th:nth-child(11) { width: 9%; }
+  .status-table .group-row + tr th:nth-child(12) { width: 29%; }
+}
+@media screen and (min-width: 861px) {
+  .grouped-table .group-row > * { position: sticky; top: var(--topbar-height, 0px); z-index: 1; box-shadow: none; }
+  .grouped-table .group-row + tr th { top: calc(var(--topbar-height, 0px) + 28px); }
+}
+@media (max-width: 860px) {
+  /* 휴대폰: 표를 옆으로 밀어도 누구인지 보이게 이름 칸을 붙잡아 둔다 */
+  .grouped-table :is(tbody td, thead tr:last-child th):first-child { position: sticky; left: 0; }
+  .grouped-table tbody td:first-child { background: var(--surface); }
+}
+
+/* 직원 관리: 눌러서 정렬하는 표 제목. 화살표 자리를 미리 비워 두어 칸 너비가 흔들리지 않는다 */
+.sort-btn { padding: 0; border: 0; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+.sort-btn:hover { color: var(--blue); text-decoration: underline; }
+.sort-btn::after { content: ''; display: inline-block; width: 1em; margin-left: 3px; font-size: 0.75em; }
+[aria-sort] .sort-btn { color: var(--blue); }
+[aria-sort=ascending] .sort-btn::after { content: '▲'; }
+[aria-sort=descending] .sort-btn::after { content: '▼'; }
+
 /* 직원 관리 필터: 칸이 일곱 개여도 PC에서 한 줄에 들어오게 이름을 칸 위에 둔다 */
 .employee-filters { gap: 8px 12px; margin-bottom: 10px; }
 .employee-filters .inline-field { flex: 1 1 110px; min-width: 0; flex-direction: column; align-items: stretch; gap: 2px; }
@@ -109,9 +154,6 @@
 .employee-filters .inline-field[hidden] { display: none; }
 .employee-filters :is(input, select) { width: 100%; min-width: 0; height: 38px; }
 .panel-tools .btn[hidden] { display: none; }
-.split-table.is-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; align-items: start; }
-/* 글꼴이 넓은 PC에서 날짜와 사번이 두 줄로 꺾이지 않게 옆 여백을 줄인다 */
-.compact .split-table th, .compact .split-table td { padding-inline: 5px; }
 @media (min-width: 861px) {
   .entry-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
 }
@@ -143,10 +185,20 @@
 .compact .course-edit { margin-bottom: 12px; }
 .course-name { min-width: 170px; }
 .compact .course-form .two-col { margin: 0; }
-.compact .course-list td { padding-block: 3px; vertical-align: middle; }
-.course-list .btn { white-space: nowrap; }
+.compact .course-list :is(th, td) { padding-inline: 8px; }
+.compact .course-list td { padding-block: 2.5px; line-height: 1.35; vertical-align: middle; }
+.compact .course-list { margin-bottom: 0; }
+.course-list :is(.btn, td.num, .course-dates, .nowrap) { white-space: nowrap; }
+/* 오른쪽에 붙은 이수 인원과 떨어뜨린다 */
+.compact .course-list .course-target { padding-left: 24px; }
+.course-period { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; align-content: start; }
+.course-period input { width: 100%; min-width: 0; padding-inline: 8px; }
+.course-period p { grid-column: 1 / -1; margin: 0; font-size: 0.88rem; }
 .course-form .grid :is(input:not([type=checkbox]), select) { width: 100%; min-width: 0; }
 @media (min-width: 1100px) {
+  /* 과정명, 대상, 역량만 줄을 바꾼다 */
+  .course-list :is(th, td:not(:first-child, .course-target, .course-skills)) { white-space: nowrap; }
+  .course-form .two-col { grid-template-columns: 330px minmax(0, 1fr) minmax(0, 1fr); }
   /* 입력 칸 일곱 개를 한 줄에. 과정명은 길어서 두 배로 */
   .course-form .grid { grid-template-columns: minmax(0, 2fr) repeat(6, minmax(0, 1fr)); }
 }
@@ -154,8 +206,20 @@
 /* 역량 평가 */
 .compact .progress-text { margin: 0 0 6px; }
 .compact .score-table input { width: 100%; }
-.locked-score .revision { margin: 0; padding: 0 0 0 20px; border-top: 0; border-left: 1px dashed var(--line); align-self: start; }
-.needs-layout, .setup-layout { align-items: start; }
+.score-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px; align-items: start; }
+.compact .score-list td { padding-block: 3px; vertical-align: middle; }
+.score-list tr:has([aria-pressed=true]) { background: var(--blue-soft); }
+.score-entry h3 { margin: 0 0 6px; }
+.score-entry h3 :is(span, a) { font-size: 0.88rem; font-weight: 400; }
+.score-entry .form { gap: 8px; }
+.score-entry .locked p { margin: 0; }
+.compact .score-entry .locked td { padding-block: 2px; vertical-align: middle; }
+.score-entry .locked :is(input, select) { height: 30px; padding-block: 0; }
+.score-entry .revision { margin-top: 8px; padding-top: 8px; }
+.score-entry .revision .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+.score-entry .revision :is(input, select) { width: 100%; min-width: 0; }
+.score-entry .revision :is(h3, p) { margin: 0; }
+.setup-layout { align-items: start; }
 .btn-pick { margin-left: -8px; padding: 1px 8px; border-color: transparent; background: none; color: var(--blue); text-align: left; text-decoration: underline; }
 .btn-pick[aria-pressed=true] { background: var(--blue-soft); font-weight: 700; text-decoration: none; }
 .btn-small[aria-pressed=true] { background: var(--blue-soft); border-color: var(--blue); }
@@ -165,12 +229,14 @@
 .setup-layout .table-wrap .btn, .setup-layout td:nth-child(2), .needs-people td a { white-space: nowrap; }
 .compact .needs-people th, .compact .needs-people td { padding-inline: 7px; }
 .comp-name { min-width: 170px; }
-.locked-score p, .locked-score h3 { margin: 0; }
 .fold { margin-bottom: 10px; }
 .fold > summary { width: max-content; padding: 3px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 0.88rem; cursor: pointer; }
 .fold[open] > summary { margin-bottom: 10px; }
 @media (min-width: 861px) {
-  .compact .score-table th:first-child { width: 34%; }
+  /* 긴 직원 목록을 내려도 점수 칸은 화면에 남는다 */
+  .score-entry { position: sticky; top: calc(var(--topbar-height, 0px) + 8px); }
+  .score-entry .table-wrap thead th { position: static; }
+  .compact .score-table th:first-child { width: 42%; }
   .compact .score-table th:nth-child(2) { width: 90px; }
 }
 
@@ -195,10 +261,16 @@
   .name-cell input { width: 190px; }
 }
 
-/* 전후 비교 */
+/* 교육 추천·전후 비교 */
+.compact .needs-table td { padding-block: 3px; vertical-align: middle; }
+.compact .needs-table + .needs-people { margin-top: 12px; }
+.needs-people h2 { scroll-margin-top: calc(var(--topbar-height, 0px) + 12px); }
+/* 오른쪽에 붙은 점수와 떨어뜨린다 */
+.compact .needs-people .after-num { padding-left: 32px; }
+.needs-table td:not(.needs-courses) { white-space: nowrap; }
+.needs-table .fold { margin: 8px 0 0; }
+.needs-table .table-note { margin: 8px 0 0; }
 .compact .compare-notes { margin-top: 10px; padding-left: 18px; list-style: disc; font-size: 0.93rem; }
-.compare-panel td strong { white-space: nowrap; }
-.compare-panel td:nth-child(4) { min-width: 130px; }
 
 /* 휴가: 그래프와 명단을 나란히 */
 .leave-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px 32px; }
@@ -218,7 +290,9 @@
 .week-label { padding-top: 4px; color: var(--muted); font-size: 0.8rem; text-align: center; white-space: nowrap; }
 
 @media (max-width: 860px) {
-  .locked-score .revision { padding: 14px 0 0; border-left: 0; border-top: 1px dashed var(--line); }
+  .needs-courses { min-width: 180px; }
+  .score-entry { scroll-margin-top: calc(var(--topbar-height, 0px) + 12px); }
+  .score-layout, .score-entry .revision .grid { grid-template-columns: minmax(0, 1fr); }
   /* 두 회차와 변화가 옆으로 밀지 않아도 보이게 */
   .review-tables th { white-space: normal; }
   .review-tables th, .review-tables td { padding-inline: 5px; }
@@ -226,9 +300,6 @@
   .review-tables th:last-child, .review-tables td.num { white-space: nowrap; }
   .compact .page-head { flex-wrap: wrap; }
   .compact .stats { gap: 8px; }
-  .compare-panel .group-count { display: block; }
-  .compare-panel td:nth-child(2), .compare-panel td:nth-child(3) { white-space: nowrap; }
-  .compact .compare-panel th, .compact .compare-panel td { padding-inline: 5px; }
   .leave-split { grid-template-columns: minmax(0, 1fr); }
   .week-people { padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--line); }
   .course-progress { grid-template-columns: minmax(0, 1fr) max-content; gap: 4px 12px; }

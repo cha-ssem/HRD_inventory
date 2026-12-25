@@ -1,17 +1,19 @@
-// 직원 관리 → 목록 위 필터 칸. 고른 조건은 다른 화면에 다녀와도 남는다
+// 직원 관리 → 목록 위 필터 칸과 고른 정렬. 고른 조건은 다른 화면에 다녀와도 남는다
 import { EMPLOYMENT_TYPES, showsLeavers, STATUSES, yearsIn } from '../../domain/employees.js'
+import { NO_SORT, nextSort } from '../../domain/employeeSort.js'
 import { button, createViewState, inlineField, input, select } from '../components.js'
 import { h } from '../dom.js'
 
-const DEFAULTS = { query: '', deptId: '', rank: '', employmentType: '', status: 'employed', hireYear: '', leaveYear: '' }
+const DEFAULTS = { query: '', deptId: '', rank: '', employmentType: '', status: 'employed', hireYear: '', leaveYear: '', ...NO_SORT }
 const ALL = ['', '전체']
 const view = createViewState(DEFAULTS)
 
 export const employeeFilters = () => view.get()
 
-// 부서 현황에서 부서를 골라 들어오면 그 부서만 보이게, 전에 고른 조건은 비운다
+// 부서 현황에서 부서를 골라 들어오면 그 부서만 보이게, 전에 고른 조건은 비운다. 정렬은 남긴다
 export const openWithDept = (deptId) => {
-  if (deptId && deptId !== view.get().deptId) view.set({ ...DEFAULTS, deptId })
+  const { deptId: current, sortKey, sortDir } = view.get()
+  if (deptId && deptId !== current) view.set({ ...DEFAULTS, deptId, sortKey, sortDir })
 }
 
 const isDefault = () => Object.entries(DEFAULTS).every(([key, value]) => view.get()[key] === value)
@@ -40,12 +42,14 @@ const filterFields = (state, onChange) => {
   ]
 }
 
-// bar: 필터 칸, reset: [조건 지우기]. 조건이 바뀌면 refresh로 목록만 다시 그린다
+// 재직자만 볼 때는 퇴사 연도 칸과 퇴사일 칸이 없으므로 그 조건과 정렬도 푼다
+const withoutLeavers = (filters) => (showsLeavers(filters.status) ? {} : { leaveYear: '', ...(filters.sortKey === 'leaveDate' ? NO_SORT : {}) })
+
+// bar: 필터 칸, reset: [조건 지우기], sortBy: 표 제목을 눌렀을 때. 조건이 바뀌면 refresh로 목록만 다시 그린다
 export const employeeFilterBar = (state, refresh) => {
   const bar = h('div', { class: 'filters employee-filters', role: 'group', 'aria-label': '직원 필터' })
   const change = (patch) => {
-    const leaveYear = showsLeavers(patch.status ?? view.get().status) ? {} : { leaveYear: '' }
-    view.set({ ...patch, ...leaveYear })
+    view.set({ ...patch, ...withoutLeavers({ ...view.get(), ...patch }) })
     if ('deptId' in patch) dropDeptFromAddress()
     sync()
     refresh()
@@ -63,5 +67,5 @@ export const employeeFilterBar = (state, refresh) => {
   }
   bar.append(...filterFields(state, ({ target }) => change({ [target.name]: target.value })))
   sync()
-  return { bar, reset }
+  return { bar, reset, sortBy: (key) => change(nextSort(view.get(), key)) }
 }

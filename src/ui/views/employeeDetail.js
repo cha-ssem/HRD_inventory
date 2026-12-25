@@ -59,10 +59,10 @@ const summaryCards = (balance, training, latest, today) => {
   const [thisYear] = training.years
   const remaining = training.mandatoryIncomplete.length
   return h('div', { class: 'stats' },
-    statCard('연차 잔여', `${formatNumber(balance.remaining)}일`, '#/attendance?tab=balance', balance.remaining < 0 ? 'warn' : ''),
+    statCard('연차 잔여', `${formatNumber(balance.remaining)}일`, '#/attendance?tab=monthly', balance.remaining < 0 ? 'warn' : ''),
     statCard(`${thisYear.year}년 교육`, `${formatNumber(thisYear.hours)}시간`, '#/training'),
     statCard('남은 의무교육', `${remaining}개`, '#/training?tab=mandatory', remaining && isMandatoryUrgent(today) ? 'warn' : ''),
-    statCard(latest ? `${latest.cycle.name} 평균` : '최근 평가 평균', latest ? `${formatNumber(latest.average)}점` : '-', '#/reviews?tab=results'))
+    statCard(latest ? `${latest.cycle.name} 평균` : '최근 평가 평균', latest ? `${formatNumber(latest.average)}점` : '-', '#/reviews'))
 }
 
 const factsText = (state, emp) => [

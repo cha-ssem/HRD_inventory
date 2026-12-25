@@ -180,7 +180,7 @@ Step 1 연동 리뷰에서 나왔던 문제(전송 중 입력한 기록 사라�
 id, name, parentId(상위 부서), active
 
 ### 교육과정 (Course)
-id, title, category, mandatory(법정 의무 여부), method, hours, target, active
+id, title, category, mandatory(법정 의무 여부), method, hours, target, startDate, endDate(교육 기간, 비워 둘 수 있음), active
 
 ### 수강 기록 (Enrollment)
 id, employeeId, courseId, date, completed, hours, note, cancelled, createdAt
@@ -208,10 +208,10 @@ id, cycleId, employeeId, competencyId, score, comment, version, createdAt
 |---|---|
 | 대시보드 | 인원·입퇴사·휴가·의무교육 카드, 질문 3개 (할 일, 휴가 막대그래프, 지각·결근 비교) |
 | 직원 관리 | 목록, 검색, 등록·수정, 직원 상세 |
-| 교육과정 | 과정 목록, 등록·수정 |
+| 교육과정 | 요약 카드 4개, 과정 목록(교육 기간, 올해 이수), 등록·수정 |
 | 교육 이력 | 수강 기록 입력(개인·집합), 의무교육 미이수 목록 |
-| 근태·휴가 | 날짜별 근태 입력, 휴가 입력, 월별 현황, 연차 잔여 |
-| 역량 평가 | 역량 항목, 평가 회차, 점수 입력, 직원별 결과 |
+| 근태·휴가 | 날짜별 근태 입력, 휴가 입력, 월별 현황과 연차 잔여 (요약 카드 4개) |
+| 역량 평가 | 역량 항목, 평가 회차, 점수 입력과 직원별 결과(한 화면), 교육 추천과 전후 비교(한 화면) |
 | 설정 | 부서·직급, 휴가 종류, 의무교육, 연차 규칙, 백업·불러오기, 샘플 데이터 |
 
 ## 9. 샘플 데이터

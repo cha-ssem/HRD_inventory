@@ -1,6 +1,7 @@
 import { EMPLOYEE_CSV_HEADER, importEmployeesCsv } from '../../domain/employeeImport.js'
 import { addEmployee, listEmployees } from '../../domain/employees.js'
 import { toCsv } from '../../domain/csv.js'
+import { sortEmployees } from '../../domain/employeeSort.js'
 import { departmentName } from '../../domain/organization.js'
 import {
   badge, button, pageHeader, section, STATUS_TONE, table,
@@ -13,18 +14,40 @@ import { employeeFields } from './employeeForm.js'
 
 const MAX_FILE_BYTES = 1024 * 1024
 
+// 제목을 누르면 정렬한다. 화살표는 aria-sort를 보고 dashboard.css가 그린다
+const sortable = (sortBy) => (key, label, render) => {
+  const { sortKey, sortDir } = employeeFilters()
+  return {
+    label: h('button', { type: 'button', class: 'sort-btn', title: '눌러서 정렬', dataset: { sort: key }, onClick: () => sortBy(key) }, label),
+    ariaSort: sortKey === key ? { asc: 'ascending', desc: 'descending' }[sortDir] : null,
+    render,
+  }
+}
+
 // 퇴사일 칸은 퇴사자가 목록에 있을 때만 넣는다
-const listTable = (state, list) => table([
-  { label: '사번', render: (e) => e.empNo },
-  { label: '이름', render: (e) => h('a', { href: `#/employee?id=${e.id}` }, e.name) },
-  { label: '부서', render: (e) => departmentName(state, e.deptId) },
-  { label: '직급', render: (e) => e.rank },
-  { label: '직무', render: (e) => e.job },
-  { label: '고용 형태', render: (e) => e.employmentType },
-  { label: '입사일', render: (e) => e.hireDate },
-  ...(list.some((e) => e.leaveDate) ? [{ label: '퇴사일', render: (e) => e.leaveDate || '-' }] : []),
-  { label: '상태', render: (e) => badge(e.status, STATUS_TONE[e.status]) },
-], list, '조건에 맞는 직원이 없습니다.')
+const listTable = (state, list, sortBy) => {
+  const col = sortable(sortBy)
+  return table([
+    col('empNo', '사번', (e) => e.empNo),
+    col('name', '이름', (e) => h('a', { href: `#/employee?id=${e.id}` }, e.name)),
+    col('deptId', '부서', (e) => departmentName(state, e.deptId)),
+    col('rank', '직급', (e) => e.rank),
+    col('job', '직무', (e) => e.job),
+    col('employmentType', '고용 형태', (e) => e.employmentType),
+    col('hireDate', '입사일', (e) => e.hireDate),
+    ...(list.some((e) => e.leaveDate) ? [col('leaveDate', '퇴사일', (e) => e.leaveDate || '-')] : []),
+    col('status', '상태', (e) => badge(e.status, STATUS_TONE[e.status])),
+  ], list, '조건에 맞는 직원이 없습니다.')
+}
+
+// 표를 새로 그려도 누른 제목의 초점과 옆으로 민 자리가 남게 한다
+const replaceTable = (box, next) => {
+  const left = box.querySelector('.table-wrap')?.scrollLeft ?? 0
+  const focused = box.contains(document.activeElement) ? document.activeElement.dataset.sort : null
+  clear(box).append(next)
+  next.scrollLeft = left
+  if (focused) box.querySelector(`[data-sort=${focused}]`)?.focus({ preventScroll: true })
+}
 
 const addForm = (state, store) => {
   const form = h('form', { class: 'form', 'aria-label': '직원 등록' },
@@ -69,12 +92,13 @@ export const renderEmployees = ({ store, state, params }) => {
   const listBox = h('div', {})
   const count = h('span', { class: 'muted', role: 'status' })
   const refresh = () => {
-    const list = listEmployees(store.getState().employees, employeeFilters())
+    const now = store.getState()
+    const list = sortEmployees(now, listEmployees(now.employees, employeeFilters()), employeeFilters())
     count.textContent = `${list.length}명`
-    clear(listBox).append(listTable(store.getState(), list))
+    replaceTable(listBox, listTable(now, list, sortBy))
   }
+  const { bar, reset, sortBy } = employeeFilterBar(state, refresh)
   refresh()
-  const { bar, reset } = employeeFilterBar(state, refresh)
   const folds = state.departments.length ? [addForm(state, store), importPanel(store)] : []
   return h('div', { class: 'compact' },
     pageHeader('직원 관리', '퇴사한 직원은 지우지 않고 상태로 남깁니다.', ...folds.map((f) => f.toggle)),

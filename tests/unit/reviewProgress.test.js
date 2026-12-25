@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextToScore, scoreProgress } from '../../src/domain/reviewProgress.js'
+import { nextToScore, scoreList, scoreProgress } from '../../src/domain/reviewProgress.js'
 import { baseState, employee } from './helpers.js'
 
 const comp = (id, jobs = [], active = true) => ({ id, name: id, jobs, active, scaleMax: 5 })
@@ -36,5 +36,30 @@ describe('점수 입력 진행', () => {
   })
   it('지금 직원 말고 남은 사람이 없으면 없다고 한다', () => {
     expect(nextToScore({ ...state, employees: state.employees.slice(0, 2) }, 'c1', 'e2')).toBe(null)
+  })
+})
+
+describe('점수·결과 목록', () => {
+  const scored = {
+    ...state,
+    reviews: [...state.reviews.map((r) => (r.employeeId === 'e2' ? { ...r, score: 5 } : r)), review('e5', 'k1'), review('없는 직원', 'k1')],
+  }
+  const list = (options) => scoreList(scored, 'c1', options)
+  const ids = (options) => list(options).map((r) => r.employee.id)
+  it('상태와 평균을 함께 보여 주고, 점수가 없으면 평균은 비운다', () => {
+    expect(list().map((r) => [r.employee.id, r.status, r.average])).toEqual([
+      ['e1', '완료', 3], ['e2', '일부', 5], ['e3', '미입력', null], ['e4', '미입력', 3], ['e5', '퇴사', 3],
+    ])
+  })
+  it('퇴사자는 그 회차에 점수가 있을 때만 나온다', () => {
+    expect(scoreList(scored, 'c0').map((r) => r.employee.id)).not.toContain('e5')
+  })
+  it('부서와 상태로 거른다', () => {
+    expect(ids({ deptId: 'd2' })).toEqual(['e2', 'e4'])
+    expect(ids({ status: '미입력' })).toEqual(['e3', 'e4'])
+  })
+  it('평균순으로 놓되 점수가 없는 직원은 늘 맨 아래다', () => {
+    expect(ids({ sort: 'high' })).toEqual(['e2', 'e1', 'e4', 'e5', 'e3'])
+    expect(ids({ sort: 'low' })).toEqual(['e1', 'e4', 'e5', 'e2', 'e3'])
   })
 })

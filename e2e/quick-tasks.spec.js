@@ -1,6 +1,6 @@
 // 사용성 2순위: 자주 하는 일을 빠르게
 import { expect, test } from '@playwright/test'
-import { loadSample } from './helpers.js'
+import { loadSample, pickedEmployee, pickedRow, pickEmployee, scoreRows } from './helpers.js'
 
 const form = (page, name) => page.getByRole('form', { name })
 const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('hr-web:v1')))
@@ -8,17 +8,17 @@ const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('hr-
 test('점수를 저장하고 다음 직원으로 넘어가며 완료 인원이 늘어난다', async ({ page }) => {
   await loadSample(page)
   await page.goto('/#/reviews')
-  const picker = page.locator('.filters').getByLabel('직원')
   const doneCount = async () => Number((await page.getByText(/명 중 \d+명 완료/).innerText()).match(/중 (\d+)명/)[1])
   const before = await doneCount()
-  await picker.selectOption({ label: await picker.locator('option', { hasText: '미입력' }).first().innerText() })
-  const first = await picker.inputValue()
+  const waiting = scoreRows(page).filter({ hasText: '미입력' }).first().getByRole('button')
+  const first = await waiting.innerText()
+  await waiting.click()
   const scores = form(page, '역량 점수 입력').getByRole('combobox')
   for (let i = 0; i < await scores.count(); i += 1) await scores.nth(i).selectOption('3')
   await page.getByRole('button', { name: '저장하고 다음 직원' }).click()
-  await expect(picker).not.toHaveValue(first)
-  await expect(picker.locator('option:checked')).toContainText('미입력')
-  await expect(picker.locator(`option[value="${first}"]`)).toContainText('완료')
+  await expect(pickedEmployee(page)).not.toHaveText(first)
+  await expect(pickedRow(page)).toContainText('미입력')
+  await expect(scoreRows(page).filter({ hasText: first })).toContainText('완료')
   expect(await doneCount()).toBe(before + 1)
   await expect(scores.first()).toBeFocused()
   await expect(scores.first()).toHaveValue('')
@@ -28,13 +28,11 @@ test('부서를 고르면 그 부서 직원만 나오고 그 안에서 넘어간
   await loadSample(page)
   await page.goto('/#/reviews')
   await page.locator('.filters').getByLabel('부서').selectOption({ label: '품질' })
-  const picker = page.locator('.filters').getByLabel('직원')
-  await expect(picker.locator('option')).toHaveCount(6)
-  await picker.selectOption({ index: 1 })
+  await expect(scoreRows(page)).toHaveCount(5)
+  await pickEmployee(page, 0)
   await page.getByRole('button', { name: '저장하고 다음 직원' }).click()
-  const { employees, departments } = await saved(page)
-  const id = await picker.inputValue()
-  expect(departments.find((d) => d.id === employees.find((e) => e.id === id).deptId).name).toBe('품질')
+  await expect(page.locator('.score-entry')).toContainText('품질')
+  await expect(pickedRow(page)).toContainText('품질')
 })
 
 test('미이수자를 골라 수강 기록으로 넘기되, 누르기 전에는 저장하지 않는다', async ({ page }) => {
@@ -83,7 +81,7 @@ test('월별 현황에 휴가 일수가 나오고, 기록 있는 직원만 볼 �
   const all = await rows.count()
   await page.getByLabel('기록 있는 직원만').check()
   expect(await rows.count()).toBeLessThan(all)
-  const texts = await rows.evaluateAll((els) => els.map((tr) => [...tr.cells].slice(2).map((td) => td.textContent)))
+  const texts = await rows.evaluateAll((els) => els.map((tr) => [...tr.cells].slice(2, 8).map((td) => td.textContent)))
   expect(texts.every((cells) => cells.some(Boolean))).toBe(true)
   const days = texts.reduce((sum, cells) => sum + Number(cells.at(-1) || 0), 0)
   await page.goto('/#/reports?tab=monthly')
@@ -93,7 +91,7 @@ test('월별 현황에 휴가 일수가 나오고, 기록 있는 직원만 볼 �
 
 test('연차 잔여를 부서로 거르고 적은 순으로 보며, 초과한 직원을 표시한다', async ({ page }) => {
   await loadSample(page)
-  await page.goto('/#/attendance?tab=balance')
+  await page.goto('/#/attendance?tab=monthly')
   await page.getByLabel('순서').selectOption({ label: '잔여가 적은 순' })
   const rows = page.locator('main tbody tr')
   await expect(rows.first()).toContainText('초과')
@@ -107,7 +105,11 @@ test('휴대폰의 점수 입력에서 의견 칸이 잘리지 않는다', async
   await loadSample(page)
   await page.setViewportSize({ width: 375, height: 800 })
   await page.goto('/#/reviews')
-  await page.locator('.filters').getByLabel('직원').selectOption({ index: 1 })
+  await pickEmployee(page, 0)
+  // 점수 칸으로 내려가고, 이름이 위 메뉴에 가려지지 않는다
+  await expect(page.locator('.score-entry h3').first()).toBeInViewport({ ratio: 1 })
+  const [title, menu] = await page.evaluate(() => [document.querySelector('.score-entry h3').getBoundingClientRect().top, document.querySelector('.topbar').getBoundingClientRect().bottom])
+  expect(title).toBeGreaterThanOrEqual(menu)
   const box = await form(page, '역량 점수 입력').getByLabel(/의견/).first().boundingBox()
   expect(box.x + box.width).toBeLessThanOrEqual(375)
   expect(box.width).toBeGreaterThan(250)

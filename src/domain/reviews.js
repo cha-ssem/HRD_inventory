@@ -99,7 +99,7 @@ const sameKey = (entry) => (r) => r.cycleId === entry.cycleId && r.employeeId ==
 export const reviseScore = (state, entry, ctx) => {
   const cycle = state.cycles.find((c) => c.id === entry.cycleId)
   if (!cycle) return fail('평가 회차를 찾을 수 없습니다.')
-  if (cycle.status !== '확정') return fail('진행 중인 회차는 점수 입력 화면에서 바로 고칩니다.')
+  if (cycle.status !== '확정') return fail('진행 중인 회차는 점수·결과 화면에서 바로 고칩니다.')
   const existing = state.reviews.find(sameKey(entry))
   if (!existing) return fail('고칠 원래 점수가 없습니다.')
   const reason = clean(entry.reason)

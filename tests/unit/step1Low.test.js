@@ -70,7 +70,7 @@ describe('CMP-04 확정 후 수정본', () => {
     expect(reviseScore(ready(), entry({ employeeId: 'x' }), LATER).error).toBe('고칠 원래 점수가 없습니다.')
     expect(reviseScore(ready(), entry({ cycleId: 'x' }), LATER).error).toBe('평가 회차를 찾을 수 없습니다.')
     const open = { ...ready(), cycles: ready().cycles.map((c) => ({ ...c, status: '진행' })) }
-    expect(reviseScore(open, entry(), LATER).error).toBe('진행 중인 회차는 점수 입력 화면에서 바로 고칩니다.')
+    expect(reviseScore(open, entry(), LATER).error).toBe('진행 중인 회차는 점수·결과 화면에서 바로 고칩니다.')
   })
   it('직원 결과에 수정 횟수와 이전 점수가 함께 나온다', () => {
     const revised = reviseScore(ready(), entry(), LATER).state

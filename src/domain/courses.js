@@ -1,3 +1,4 @@
+import { isValidDate } from './dates.js'
 import { clean, fail, ok, replaceById } from './result.js'
 
 export const COURSE_CATEGORIES = ['법정 의무', '직무', '안전', '리더십', '기타']
@@ -7,6 +8,9 @@ export const toNumber = (value) => (typeof value === 'number' ? value : Number(c
 
 // 예전 기록에는 이 항목이 없다 (Step 6-1에서 추가)
 export const competencyIdsOf = (course) => course.competencyIds ?? []
+
+// 교육 기간도 나중에 생긴 항목이라 없을 수 있다. 비워 두면 진행 중으로 보지 않는다
+export const isOngoing = (course, today) => Boolean(course.active && course.startDate && course.startDate <= today && today <= course.endDate)
 
 const normalize = (input) => {
   const mandatory = Boolean(input.mandatory)
@@ -20,7 +24,15 @@ const normalize = (input) => {
     targetDeptIds: Array.isArray(input.targetDeptIds) ? [...input.targetDeptIds] : [],
     // 화면에 이 항목이 없었으면(역량 미등록 등) 넣지 않아, 고칠 때 원래 연결이 남는다
     ...(Array.isArray(input.competencyIds) ? { competencyIds: [...input.competencyIds] } : {}),
+    ...(input.startDate === undefined && input.endDate === undefined ? {} : { startDate: clean(input.startDate), endDate: clean(input.endDate) }),
   }
+}
+
+const periodProblem = ({ startDate = '', endDate = '' }) => {
+  if (!startDate && !endDate) return ''
+  if (!startDate || !endDate) return '교육 시작일과 종료일을 함께 입력해 주세요.'
+  if (!isValidDate(startDate) || !isValidDate(endDate)) return '교육 기간을 올바른 날짜로 입력해 주세요.'
+  return endDate < startDate ? '교육 종료일은 시작일보다 앞설 수 없습니다.' : ''
 }
 
 const validate = (state, data, exceptId) => {
@@ -33,7 +45,7 @@ const validate = (state, data, exceptId) => {
   if (data.mandatory && !(data.requiredHours > 0 && data.requiredHours <= 1000)) return '의무교육은 연간 필요 시간을 0보다 크게 입력해 주세요.'
   if (data.targetDeptIds.some((id) => !state.departments.some((d) => d.id === id))) return '대상 부서를 다시 선택해 주세요.'
   if (competencyIdsOf(data).some((id) => !state.competencies.some((c) => c.id === id))) return '키우는 역량을 다시 선택해 주세요.'
-  return ''
+  return periodProblem(data)
 }
 
 export const addCourse = (state, input, ctx) => {
@@ -41,7 +53,7 @@ export const addCourse = (state, input, ctx) => {
   const error = validate(state, data)
   if (error) return fail(error)
   const at = ctx.now()
-  const created = { id: ctx.newId(), ...data, competencyIds: competencyIdsOf(data), active: true, createdAt: at, updatedAt: at }
+  const created = { id: ctx.newId(), startDate: '', endDate: '', ...data, competencyIds: competencyIdsOf(data), active: true, createdAt: at, updatedAt: at }
   return ok({ ...state, courses: [...state.courses, created] }, created)
 }
 

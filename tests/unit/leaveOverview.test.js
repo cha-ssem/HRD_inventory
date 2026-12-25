@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { attendanceCsv, hasMonthlyRecord, monthlySummary } from '../../src/domain/attendance.js'
-import { leaveBalances } from '../../src/domain/leaveBalances.js'
 import { monthlyReport } from '../../src/domain/monthlyReport.js'
 import { baseState, employee } from './helpers.js'
 
@@ -38,19 +37,5 @@ describe('월별 현황의 휴가 일수', () => {
     expect(csv).toContain('A001,김하늘,생산,2026-12-30 ~ 2026-12-31,휴가,,2')
     expect(csv).not.toContain('병원')
     expect(csv).not.toContain('연차')
-  })
-})
-
-describe('연차 잔여 목록', () => {
-  const state = withLeaves([leave({ employeeId: 'e2', days: 30 })])
-  it('부서로 거르고, 잔여가 적은 순서로 보여 준다', () => {
-    expect(leaveBalances(state, '2026-12-25', { deptId: 'd2' }).map((r) => r.emp.id)).toEqual(['e2'])
-    expect(leaveBalances(state, '2026-12-25').map((r) => r.emp.id)).toEqual(['e1', 'e2'])
-    const sorted = leaveBalances(state, '2026-12-25', { sort: 'remaining' })
-    expect(sorted.map((r) => r.emp.id)).toEqual(['e2', 'e1'])
-    expect(sorted[0].remaining).toBeLessThan(0)
-  })
-  it('퇴사한 직원은 뺀다', () => {
-    expect(leaveBalances({ ...state, employees: [employee({ status: '퇴사' })] }, '2026-12-25')).toEqual([])
   })
 })

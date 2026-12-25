@@ -1,6 +1,6 @@
 // 가독성·사용성 1순위: 지난 기록 찾기, 입력 내용 지키기, 휴대폰 표, 안내 문구
 import { expect, test } from '@playwright/test'
-import { loadSample } from './helpers.js'
+import { loadSample, pickedEmployee, pickEmployee } from './helpers.js'
 import { connectSheet, createFakeSheet, syncBar } from './sheetHelpers.js'
 
 const form = (page, name) => page.getByRole('form', { name })
@@ -32,13 +32,13 @@ test('근태와 휴가도 기간으로 찾고, 기간이 거꾸로면 알려 준
   await expect(records(page)).toContainText('조건에 맞는 기록이 없습니다.')
   await records(page).getByLabel('시작일').fill('2000-02-01')
   await expect(records(page)).toContainText('시작일이 종료일보다 늦습니다')
-  await page.goto('/#/attendance')
+  await page.goto('/#/attendance?tab=attendance')
   await expect(records(page).locator('tbody tr')).toHaveCount(10)
 })
 
 test('기록한 뒤 날짜와 과정은 남고 직원과 메모는 비워진다', async ({ page }) => {
   await loadSample(page)
-  await page.goto('/#/attendance')
+  await page.goto('/#/attendance?tab=attendance')
   const att = form(page, '근태 입력')
   await att.getByLabel('직원').selectOption({ index: 3 })
   await att.getByLabel('날짜').fill('2026-01-06')
@@ -134,15 +134,14 @@ test('한글을 조합하는 중에는 다시 그리기를 미루고, 끝나면 
 test('점수를 적다가 다른 직원을 고르면 적던 점수가 넘어가지 않는다', async ({ page }) => {
   await loadSample(page)
   await page.goto('/#/reviews')
-  const picker = page.locator('.filters').getByLabel('직원')
-  await picker.selectOption({ index: 1 })
+  await pickEmployee(page, 0)
   await form(page, '역량 점수 입력').getByLabel(/의견/).first().fill('첫 직원 의견')
-  const first = await picker.inputValue()
-  await picker.selectOption({ index: 2 })
+  const first = await pickedEmployee(page).innerText()
+  await pickEmployee(page, 1)
   await page.getByRole('dialog').getByRole('button', { name: '취소' }).click()
-  await expect(picker).toHaveValue(first)
+  await expect(pickedEmployee(page)).toHaveText(first)
   await expect(form(page, '역량 점수 입력').getByLabel(/의견/).first()).toHaveValue('첫 직원 의견')
-  await picker.selectOption({ index: 2 })
+  await pickEmployee(page, 1)
   await page.getByRole('dialog').getByRole('button', { name: '저장하지 않고 이동' }).click()
   await expect(form(page, '역량 점수 입력').getByLabel(/의견/).first()).not.toHaveValue('첫 직원 의견')
 })
@@ -150,7 +149,7 @@ test('점수를 적다가 다른 직원을 고르면 적던 점수가 넘어가�
 test('휴대폰에서 어느 화면도 옆으로 넘치지 않고 이름이 한 줄로 보인다', async ({ page }) => {
   await loadSample(page)
   await page.setViewportSize({ width: 375, height: 800 })
-  const paths = ['/', '/employees', '/departments', '/attendance', '/attendance?tab=leave', '/attendance?tab=monthly', '/attendance?tab=balance', '/courses', '/training', '/training?tab=mandatory', '/reviews', '/reviews?tab=results', '/reviews?tab=needs', '/reviews?tab=compare', '/reviews?tab=setup', '/reports', '/reports?tab=monthly', '/reports?tab=tenure', '/settings', '/settings?tab=org', '/settings?tab=leave']
+  const paths = ['/', '/employees', '/departments', '/attendance?tab=attendance', '/attendance?tab=leave', '/attendance?tab=monthly', '/courses', '/training', '/training?tab=mandatory', '/reviews', '/reviews?tab=needs', '/reviews?tab=setup', '/reports', '/reports?tab=monthly', '/reports?tab=tenure', '/settings', '/settings?tab=org', '/settings?tab=leave']
   for (const path of paths) {
     await page.goto(`/#${path}`)
     const { over, broken } = await page.evaluate(() => ({

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { loadSample, stat } from './helpers.js'
+import { loadSample, pickEmployee, stat } from './helpers.js'
 
 test('처음 열면 시작 안내가 보이고, 샘플을 불러오면 대시보드 숫자가 나온다', async ({ page }) => {
   await page.goto('/')
@@ -73,21 +73,21 @@ test('휴가를 입력하면 연차 잔여가 줄고, 취소하면 돌아온다'
   await leave.getByRole('textbox', { name: /^종료일/ }).fill('2026-12-22')
   await leave.getByRole('button', { name: '기록' }).click()
   await expect(page.getByText('휴가 2일을 기록했습니다.')).toBeVisible()
-  await page.getByRole('tab', { name: '연차 잔여' }).click()
+  await page.getByRole('tab', { name: '월별 현황·연차' }).click()
   const row = page.locator('tr', { hasText: '연차직원' })
-  await expect(row.locator('td').nth(2)).toHaveText('2')
+  await expect(row.locator('td').nth(9)).toHaveText('2')
   await page.getByRole('tab', { name: '휴가 입력' }).click()
   await page.locator('tr', { hasText: '연차직원' }).last().getByRole('button', { name: '취소' }).click()
   await page.getByRole('dialog').getByRole('button', { name: '기록 취소' }).click()
-  await page.getByRole('tab', { name: '연차 잔여' }).click()
-  await expect(page.locator('tr', { hasText: '연차직원' }).locator('td').nth(2)).toHaveText('0')
+  await page.getByRole('tab', { name: '월별 현황·연차' }).click()
+  await expect(page.locator('tr', { hasText: '연차직원' }).locator('td').nth(9)).toHaveText('0')
 })
 
 test('확정한 평가 회차는 점수를 고칠 수 없다', async ({ page }) => {
   await loadSample(page)
   await page.goto('/#/reviews')
   await page.getByLabel('평가 회차').selectOption({ label: '2026 하반기 (진행)' })
-  await page.getByLabel('직원').selectOption({ index: 1 })
+  await pickEmployee(page, 0)
   await page.getByLabel('품질 의식 점수').selectOption('5')
   await page.getByRole('button', { name: '저장', exact: true }).click()
   await expect(page.getByText(/개 점수를 저장했습니다/)).toBeVisible()
@@ -126,7 +126,7 @@ test('확정한 회차는 사유와 함께 수정본을 남기고, 직원 상세
   await loadSample(page)
   await page.goto('/#/reviews')
   await page.getByLabel('평가 회차').selectOption({ label: '2026 상반기 (확정)' })
-  await page.getByLabel('직원').selectOption({ index: 1 })
+  await pickEmployee(page, 0)
   const form = page.getByRole('form', { name: '확정 후 수정본' })
   await form.getByLabel('새 점수').selectOption('5')
   await form.getByRole('button', { name: '수정본 남기기' }).click()
@@ -137,8 +137,7 @@ test('확정한 회차는 사유와 함께 수정본을 남기고, 직원 상세
   await page.getByRole('dialog').getByRole('button', { name: '수정본 남기기' }).click()
   await expect(page.getByText('수정본을 남겼습니다.')).toBeVisible()
   await expect(form.getByLabel('역량')).toContainText('현재 5점, v2')
-  const empId = await page.getByLabel('직원').inputValue()
-  await page.goto(`/#/employee?id=${empId}`)
+  await page.locator('.score-entry').getByRole('link', { name: '직원 상세' }).click()
   await expect(page.getByText('수정 사유: 이의 신청 검토 결과 반영')).toBeVisible()
   await expect(page.getByText(/수정본 v2 · 이전 \d점/)).toBeVisible()
   await expect(page.getByText(/2026년 이수 [\d.]+시간/)).toBeVisible()

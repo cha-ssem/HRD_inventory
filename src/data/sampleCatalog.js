@@ -28,6 +28,13 @@ export const SAMPLE_COURSES = [
   { title: '신임 관리자 과정', category: '리더십', method: '외부', hours: 16, depts: [] },
 ]
 
+// 교육 기간. week이면 이번 주 월요일부터, 아니면 오늘부터 센 날수
+export const SAMPLE_COURSE_PERIODS = {
+  '엑셀 데이터 정리': { week: true, start: -7, end: 6 },
+  '지게차 안전운전': { week: false, start: -3, end: 14 },
+  '품질관리 기초': { week: false, start: 21, end: 22 },
+}
+
 export const SAMPLE_COMPETENCIES = [
   { name: '품질 의식', category: '공통', description: '불량을 줄이고 기준을 지키려는 태도', jobs: '' },
   { name: '안전 수칙 준수', category: '공통', description: '작업 전 점검과 보호구 착용', jobs: '' },
