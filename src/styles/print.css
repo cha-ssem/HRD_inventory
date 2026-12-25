@@ -1,0 +1,55 @@
+/* 대장·보고서 문서와 인쇄 모양 (Step 5) */
+.doc { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 28px 32px; color: #111; }
+.doc-monthly { max-width: 860px; }
+.doc-actions { align-self: flex-end; }
+.doc-head { display: grid; grid-template-columns: 1fr auto; gap: 8px 20px; align-items: center; margin-bottom: 16px; }
+.doc-title { display: flex; align-items: center; gap: 12px; }
+.doc-title h2 { margin: 0; font-size: 1.35rem; }
+.doc-details { grid-column: 1 / -1; margin: 0; color: #444; font-size: 0.9rem; }
+.doc-approval { border-collapse: collapse; font-size: 0.8rem; }
+.doc-approval th, .doc-approval td { width: 68px; padding: 2px; border: 1px solid #888; text-align: center; }
+.doc-approval td { height: 46px; }
+.doc-stats { display: flex; margin: 0 0 12px; border: 1px solid #888; }
+.doc-stats > div { flex: 1; padding: 8px 12px; border-left: 1px solid #ccc; }
+.doc-stats > div:first-child { border-left: 0; }
+.doc-stats dt { color: #555; font-size: 0.8rem; }
+.doc-stats dd { margin: 0; font-size: 1.15rem; font-weight: 700; }
+.doc-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.doc-table th, .doc-table td { padding: 5px 8px; border: 1px solid #aaa; text-align: left; vertical-align: middle; }
+.doc-table th { background: #eef1f5; font-weight: 600; white-space: nowrap; }
+.doc-table td.num { text-align: right; }
+.doc-table td.empty { color: #666; text-align: center; }
+.doc-ledger .doc-table th:nth-child(9) { width: 110px; }
+.doc-ledger .doc-table td { height: 32px; }
+.doc-block { margin-top: 18px; }
+.doc-block h3 { margin: 0 0 8px; font-size: 1.02rem; }
+.doc-block h4 { margin: 0 0 4px; font-size: 0.88rem; }
+.doc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.doc-memo { display: block; width: 100%; padding: 8px 10px; border: 1px solid #aaa; font: inherit; resize: vertical; }
+.doc-memo-print { display: none; }
+.doc-note { margin: 12px 0 0; color: #555; font-size: 0.8rem; }
+
+@page { size: A4; margin: 12mm; }
+@page ledger { size: A4 landscape; margin: 12mm; }
+
+@media print {
+  :root, body { background: #fff; }
+  .topbar, .toasts, .no-print { display: none !important; }
+  .page { max-width: none; margin: 0; padding: 0; }
+  .doc { max-width: none; padding: 0; border: 0; border-radius: 0; font-size: 11pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .doc-ledger { page: ledger; }
+  .doc-table thead { display: table-header-group; }
+  .doc-table tr, .doc-stats, .doc-head { break-inside: avoid; }
+  .doc-block h3 { break-after: avoid; }
+  /* 월간 보고서는 되도록 한 장에, 넘치면 표 중간이 아니라 항목 사이에서 나눈다 */
+  .doc-monthly .doc-cols { break-inside: avoid; }
+  .doc-monthly .doc-block { margin-top: 10px; }
+  .doc-monthly .doc-block h3 { margin-bottom: 4px; }
+  .doc-monthly .doc-stats { margin-bottom: 8px; }
+  .doc-monthly .doc-stats > div { padding: 3px 10px; }
+  .doc-monthly .doc-table th, .doc-monthly .doc-table td { padding: 1px 8px; }
+  .doc-monthly .doc-head { margin-bottom: 6px; }
+  .doc-monthly .doc-note { margin-top: 6px; }
+  .doc-memo { display: none; }
+  .doc-memo-print { display: block; min-height: 70px; padding: 8px 10px; border: 1px solid #aaa; white-space: pre-wrap; overflow-wrap: anywhere; }
+}

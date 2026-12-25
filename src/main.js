@@ -1,4 +1,5 @@
 import './styles/base.css'
+import './styles/print.css'
 import faviconUrl from './assets/barcode-logo-black.png'
 import { STORAGE_KEY, createStorage, getBrowserStorageBackend } from './data/storage.js'
 import { browserCtx, createStore } from './data/store.js'
@@ -14,6 +15,7 @@ import { renderDashboard } from './ui/views/dashboardView.js'
 import { renderEmployeeDetail } from './ui/views/employeeDetail.js'
 import { renderEmployees } from './ui/views/employeesView.js'
 import { renderError, renderRecovery } from './ui/views/recoveryView.js'
+import { renderReports } from './ui/views/reportsView.js'
 import { renderReviews } from './ui/views/reviewsView.js'
 import { renderSettings } from './ui/views/settingsView.js'
 import { renderTraining } from './ui/views/trainingView.js'
@@ -25,6 +27,7 @@ const MENU = [
   ['/training', '교육 이력'],
   ['/attendance', '근태·휴가'],
   ['/reviews', '역량 평가'],
+  ['/reports', '보고서'],
   ['/settings', '설정'],
 ]
 
@@ -36,6 +39,7 @@ const ROUTES = {
   '/training': renderTraining,
   '/attendance': renderAttendance,
   '/reviews': renderReviews,
+  '/reports': renderReports,
   '/settings': renderSettings,
 }
 
