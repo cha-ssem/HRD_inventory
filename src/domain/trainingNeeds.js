@@ -64,3 +64,20 @@ export const trainingNeeds = (state) => {
     .toSorted((a, b) => b.lows.length - a.lows.length || a.employee.empNo.localeCompare(b.employee.empNo, 'ko', { numeric: true }))
   return { evaluated: evaluations.length, competencies: summaryOf(state, evaluations), people }
 }
+
+// 한 역량이 낮은 직원 (점수가 낮은 순). 과정 이름은 화면 위에 한 번만 적으므로, 직원마다 다른 점만 담는다
+export const peopleLowIn = (state, people, competencyId) => {
+  const linked = coursesFor(state, competencyId)
+  return people
+    .flatMap(({ employee, cycle, lows }) => lows
+      .filter((low) => low.competency.id === competencyId)
+      .map(({ score, courses }) => {
+        const open = new Set(courses.map((c) => c.id))
+        return {
+          employee, cycle, score,
+          done: courses.filter((c) => c.done).map((c) => c.title),
+          notTarget: linked.filter((c) => !open.has(c.id)).map((c) => c.title),
+        }
+      }))
+    .toSorted((a, b) => a.score - b.score)
+}

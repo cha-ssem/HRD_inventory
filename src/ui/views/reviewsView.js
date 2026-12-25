@@ -1,9 +1,10 @@
 import { departmentName } from '../../domain/organization.js'
 import { cycleSummary } from '../../domain/reviews.js'
 import {
-  createViewState, field, pageHeader, section, select, table, tabs,
+  createViewState, inlineField, select, tabs,
 } from '../components.js'
 import { formatNumber, h } from '../dom.js'
+import { splitTable } from '../splitTable.js'
 import { reviewSetupPanel } from './reviewSetup.js'
 import { scorePanel } from './scoreEntry.js'
 import { trainingNeedsPanel } from './trainingNeedsView.js'
@@ -16,15 +17,15 @@ const TABS = [['score', '점수 입력'], ['results', '회차 결과'], ['needs'
 const currentCycleId = (state) => view.get().cycleId || state.cycles.at(-1)?.id || ''
 
 const cyclePicker = (state, rerender) => h('div', { class: 'filters' },
-  field('평가 회차', select('cycleId', [['', '선택'], ...state.cycles.map((c) => [c.id, `${c.name} (${c.status})`])], currentCycleId(state), {
+  inlineField('평가 회차', select('cycleId', [['', '선택'], ...state.cycles.map((c) => [c.id, `${c.name} (${c.status})`])], currentCycleId(state), {
     onChange: (event) => { view.set({ cycleId: event.target.value }); rerender() },
   })))
 
 const resultsPanel = (state, rerender) => {
   const cycle = state.cycles.find((c) => c.id === currentCycleId(state))
   const rows = cycle ? cycleSummary(state, cycle.id).filter((r) => r.employee) : []
-  return section('회차 결과', cyclePicker(state, rerender),
-    cycle ? table([
+  return h('section', { class: 'panel' }, h('div', { class: 'panel-tools' }, h('h2', {}, '회차 결과'), cyclePicker(state, rerender)),
+    cycle ? splitTable([
       { label: '이름', render: (r) => h('a', { href: `#/employee?id=${r.employee.id}` }, r.employee.name) },
       { label: '부서', render: (r) => departmentName(state, r.employee.deptId) },
       { label: '평가 항목 수', class: 'num', render: (r) => r.count },
@@ -37,11 +38,11 @@ export const renderReviews = ({ store, state, params, rerender, navigate }) => {
   const panels = {
     score: () => scorePanel({ state, store, view, rerender }, currentCycleId(state)),
     results: () => resultsPanel(state, rerender),
-    needs: () => trainingNeedsPanel(state),
+    needs: () => trainingNeedsPanel(state, rerender),
     setup: () => reviewSetupPanel(state, store, rerender),
   }
-  return h('div', {},
-    pageHeader('역량 평가', '평가 점수와 의견은 인사 담당자만 보는 정보입니다. 확정한 회차는 고칠 수 없습니다.'),
-    tabs(TABS, tab, (key) => navigate(`/reviews?tab=${key}`)),
+  return h('div', { class: 'compact' },
+    h('div', { class: 'page-head with-tabs' }, h('h1', {}, '역량 평가'), tabs(TABS, tab, (key) => navigate(`/reviews?tab=${key}`)),
+      h('p', { class: 'muted tabs-side' }, '점수와 의견은 인사 담당자만 보는 정보입니다.')),
     panels[tab]())
 }

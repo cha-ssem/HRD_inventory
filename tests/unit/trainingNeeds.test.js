@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { buildSampleState } from '../../src/data/sampleData.js'
 import { addCourse, updateCourse } from '../../src/domain/courses.js'
 import { stateProblem } from '../../src/domain/stateSchema.js'
-import { isLowScore, trainingNeeds } from '../../src/domain/trainingNeeds.js'
+import { isLowScore, peopleLowIn, trainingNeeds } from '../../src/domain/trainingNeeds.js'
 import { fieldLabel, valueText } from '../../src/ui/conflictText.js'
 import { loadAppsScript } from '../support/fakeGoogle.js'
 import { baseState, employee, makeCtx } from './helpers.js'
@@ -125,5 +125,25 @@ describe('샘플 데이터', () => {
     expect(lows.some((l) => l.courses.some((c) => !c.done))).toBe(true)
     expect(lows.some((l) => l.courses.some((c) => c.done))).toBe(true)
     expect(lows.some((l) => l.courses.length === 0)).toBe(true)
+  })
+})
+
+describe('역량별로 낮은 직원 (peopleLowIn)', () => {
+  const courses = [course('c1', ['k1']), course('c2', ['k1'], { targetDeptIds: ['d1'] })]
+  const reviews = [review('y1', 'a', 'k1', 2), review('y1', 'a', 'k2', 1), review('y1', 'b', 'k1', 1)]
+  const input = state({ courses, reviews, enrollments: [taken('a', 'c1', '2026-08-01')] })
+  const rows = peopleLowIn(input, trainingNeeds(input).people, 'k1')
+
+  it('점수가 낮은 직원부터, 그 역량의 점수만 담는다', () => {
+    expect(rows.map((r) => [r.employee.id, r.score])).toEqual([['b', 1], ['a', 2]])
+    expect(peopleLowIn(input, trainingNeeds(input).people, 'k2').map((r) => r.employee.id)).toEqual(['a'])
+  })
+  it('이미 이수한 과정과 부서가 달라 대상이 아닌 과정을 알려 준다', () => {
+    expect(rows.map(({ done, notTarget }) => ({ done, notTarget }))).toEqual([
+      { done: [], notTarget: ['과정c2'] }, { done: ['과정c1'], notTarget: [] },
+    ])
+  })
+  it('낮은 직원이 없으면 빈 목록이다', () => {
+    expect(peopleLowIn(input, [], 'k1')).toEqual([])
   })
 })

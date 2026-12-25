@@ -56,24 +56,32 @@ const close = (store, cycle) => async () => {
   }
 }
 
-export const reviewSetupPanel = (state, store, rerender) => {
+const startEdit = (comp, rerender) => {
+  editing.set({ id: comp.id })
+  rerender()
+  document.querySelector('form[aria-label="역량 항목 수정"] input[name=name]')?.focus()
+}
+
+const cyclePanel = (state, store) => section('평가 회차', table([
+  { label: '회차', render: (c) => c.name },
+  { label: '기간', render: (c) => `${c.startDate} ~ ${c.endDate}` },
+  { label: '상태', render: (c) => badge(c.status, c.status === '확정' ? 'ok' : 'warn') },
+  { label: '', render: (c) => (c.status === '확정' ? '' : button('확정', close(store, c), 'btn-small')) },
+], state.cycles, '평가 회차가 없습니다.'), h('h3', {}, '새 회차'), cycleForm(store))
+
+// 등록 양식은 접어 두고, [수정]을 누르면 그 항목의 양식을 펼친다
+const competencyPanel = (state, store, rerender) => {
   const current = state.competencies.find((c) => c.id === editing.get().id)
-  return [
-    section('평가 회차', cycleForm(store), table([
-      { label: '회차', render: (c) => c.name },
-      { label: '기간', render: (c) => `${c.startDate} ~ ${c.endDate}` },
-      { label: '상태', render: (c) => badge(c.status, c.status === '확정' ? 'ok' : 'warn') },
-      { label: '', render: (c) => (c.status === '확정' ? '' : button('확정', close(store, c), 'btn-small')) },
-    ], state.cycles, '평가 회차가 없습니다.')),
-    section(current ? `「${current.name}」 수정` : '역량 항목 등록', competencyForm(store, current, rerender)),
-    section('역량 항목', table([
-      { label: '이름', render: (c) => c.name },
+  return section('역량 항목',
+    h('details', { class: 'fold', open: Boolean(current) }, h('summary', {}, current ? `「${current.name}」 수정` : '역량 등록'), competencyForm(store, current, rerender)),
+    table([
+      { label: '이름', render: (c) => h('div', { class: 'comp-name' }, c.name, c.active ? null : [' ', badge('사용 중지', 'muted')], c.description ? h('div', { class: 'muted' }, c.description) : null) },
       { label: '분류', render: (c) => c.category },
       { label: '척도', class: 'num', render: (c) => `1~${c.scaleMax}` },
       { label: '대상 직무', render: (c) => (c.jobs.length ? c.jobs.join(', ') : '전체') },
-      { label: '설명', render: (c) => c.description },
-      { label: '상태', render: (c) => (c.active ? '사용' : badge('사용 중지', 'muted')) },
-      { label: '', render: (c) => button('수정', () => { editing.set({ id: c.id }); rerender() }, 'btn-small') },
-    ], state.competencies, '역량 항목이 없습니다.')),
-  ]
+      { label: '', render: (c) => button('수정', () => startEdit(c, rerender), 'btn-small') },
+    ], state.competencies, '역량 항목이 없습니다.'))
 }
+
+export const reviewSetupPanel = (state, store, rerender) =>
+  h('div', { class: 'two-col dense setup-layout' }, cyclePanel(state, store), competencyPanel(state, store, rerender))

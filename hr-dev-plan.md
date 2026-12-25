@@ -564,3 +564,15 @@ API 키·접속 키는 대화창, 문서, 코드에 쓰지 않는다.
 - 파일: src/domain/peopleGroups.js, src/ui/views/mandatoryView.js (새 파일), trainingView.js, courseProgress.js (progressBar), dashboard.css.
 - 첫 배포는 GitHub 컴퓨터의 넓은 한글 글꼴 때문에 11px 넘쳐 막혔다. 줄이 꺾이지 않게 고치고, 글자를 넓혀 재는 검사(wide-font.spec.js)를 넣었다.
 - 규칙 검사 378개(3개 추가), 화면 검사 98개(6개 추가), 빌드 통과. Apps Script 재배포는 필요 없다.
+
+## 29. 역량 평가 촘촘히 배치 (2026-12-25)
+
+- 사용자 요청: 역량 평가도 한 화면에. 점수 저장, 확정·수정본 규칙, 계산 방법은 그대로 두고 배치만 바꿨다.
+- 점수 입력: 고르는 칸을 한 줄로 모으고 의견 칸을 넓혔다. 확정한 회차는 점수 표 옆에 수정본 양식을 둔다.
+- 회차 결과: 13명부터 좌우 두 줄 (splitTable).
+- 교육 추천: 왼쪽에서 역량을 누르면 그 역량이 낮은 직원이 나온다. 추천 과정은 위에 한 번만 적고, 직원마다 이수한 과정과 대상 부서가 아닌 과정을 표시한다. 직원별 목록은 [전체 직원 보기].
+- 역량 항목·회차: 두 칸으로 나란히. 역량 등록 양식은 접어 두고 [수정]을 누르면 펼쳐진다. 사용 중지는 이름 옆에 표시.
+- 평가 점수는 지금처럼 대시보드와 부서 현황에 넣지 않는다.
+- 네 탭의 첫 화면과 확정한 회차가 PC(1280×800)에서 스크롤 없이 보인다 (자동 검사). [전체 직원 보기]와 펼친 양식은 내려야 한다.
+- 파일: src/domain/trainingNeeds.js (peopleLowIn), trainingNeedsView.js, scoreEntry.js, reviewsView.js, reviewSetup.js, dashboard.css.
+- 규칙 검사 381개(3개 추가), 화면 검사 104개(6개 추가), 빌드 통과. Apps Script 재배포는 필요 없다.
