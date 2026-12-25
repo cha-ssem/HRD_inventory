@@ -15,7 +15,7 @@ test('대시보드에서 부서 현황으로, 다시 직원 상세로 이어진�
 test('전체 비교에서 부서를 고르고, 상세에서 다른 부서로 바꾼다', async ({ page }) => {
   await loadSample(page)
   await page.getByRole('navigation').getByRole('link', { name: '부서 현황' }).click()
-  await expect(page.locator('main tbody tr')).toHaveCount(5)
+  await expect(page.locator('.dept-compare tbody tr')).toHaveCount(5)
   await page.getByRole('main').getByRole('link', { name: '설비' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('부서 현황: 설비')
   await page.getByLabel('부서').selectOption({ label: '품질' })
@@ -51,7 +51,7 @@ test('PC(1280×800)에서 전체 비교와 모든 부서 상세가 스크롤 없
   await page.goto('/#/departments')
   const height = () => page.evaluate(() => document.documentElement.scrollHeight)
   expect(await height()).toBeLessThanOrEqual(800)
-  const depts = await page.locator('main tbody a').evaluateAll((els) => els.map((el) => [el.textContent, el.getAttribute('href')]))
+  const depts = await page.locator('.dept-compare tbody a').evaluateAll((els) => els.map((el) => [el.textContent, el.getAttribute('href')]))
   expect(depts).toHaveLength(5)
   for (const [name, href] of depts) {
     await page.goto(`/${href}`)
@@ -106,4 +106,44 @@ test('부서가 없거나 주소가 틀리면 안내한다', async ({ page }) =>
   await expect(page.getByText('사용 중인 부서가 없습니다.')).toBeVisible()
   await page.goto('/#/departments?id=none')
   await expect(page.getByText('부서를 찾을 수 없습니다.')).toBeVisible()
+})
+
+test('첫 화면에 전체 값, 막대, 미이수자, 근태 추이가 보인다', async ({ page }) => {
+  await loadSample(page)
+  await page.goto('/#/departments')
+  await expect(stat(page, '전체 재직 인원')).toHaveText('28명')
+  const rates = await page.locator('.dept-compare tbody tr').evaluateAll((rows) => rows.map((tr) => ({
+    rate: Number.parseFloat(tr.querySelector('.rate-cell').textContent), low: tr.querySelector('.rate-cell').classList.contains('low'), fill: tr.querySelector('.rate-cell .course-fill').style.width,
+  })))
+  const min = Math.min(...rates.map((r) => r.rate))
+  for (const { rate, low, fill } of rates) expect({ low, fill }).toEqual({ low: rate === min, fill: `${rate}%` })
+  await expect(page.locator('.dept-trend tbody tr')).toHaveCount(5)
+  const missing = page.locator('.panel', { hasText: '의무교육을 못 마친 직원' })
+  await missing.getByRole('link').first().click()
+  await expect(page).toHaveURL(/#\/employee\?/)
+})
+
+test('미이수자가 많은 부서는 네 명까지만 이름을 보이고 나머지는 상세로 이어진다', async ({ page }) => {
+  await loadSample(page)
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem('hr-web:v1'))
+    localStorage.setItem('hr-web:v1', JSON.stringify({ ...data, enrollments: [] }))
+  })
+  await page.reload()
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/#/departments')
+  const line = page.locator('.missing-list li').first()
+  await expect(line.getByRole('link')).toHaveCount(5)
+  await expect(line.getByRole('link').last()).toHaveText('외 2명')
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(800)
+  await line.getByRole('link').last().click()
+  await expect(page).toHaveURL(/#\/departments\?id=/)
+})
+
+test('상세의 이수율과 교육 카드에 회사 전체 값이 함께 보인다', async ({ page }) => {
+  await loadSample(page)
+  await page.goto('/#/departments')
+  const total = await page.locator('.stat-value').allInnerTexts()
+  await page.locator('.dept-compare tbody a').first().click()
+  await expect(page.locator('.stat-note')).toHaveText([`전체 ${total[2]}`, `전체 ${total[3]}`])
 })

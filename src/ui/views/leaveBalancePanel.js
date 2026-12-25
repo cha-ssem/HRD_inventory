@@ -1,8 +1,7 @@
 // 근태·휴가 → 연차 잔여
 import { leaveBalances } from '../../domain/leaveBalances.js'
-import { badge, createViewState, inlineField, select } from '../components.js'
+import { badge, createViewState, inlineField, select, table } from '../components.js'
 import { formatNumber, h } from '../dom.js'
-import { splitTable } from '../splitTable.js'
 
 const view = createViewState({ balanceDept: '', balanceSort: '' })
 
@@ -20,7 +19,7 @@ export const balancePanel = (state, today, rerender) => {
     h('div', { class: 'filters' },
       inlineField('부서', select('balanceDept', [['', '전체'], ...state.departments.map((d) => [d.id, d.name])], balanceDept, { onChange })),
       inlineField('순서', select('balanceSort', [['', '직원 목록 순'], ['remaining', '잔여가 적은 순']], balanceSort, { onChange })))),
-    splitTable([
+    table([
       { label: '이름', render: (r) => h('a', { href: `#/employee?id=${r.emp.id}` }, r.emp.name) },
       { label: '발생', class: 'num', render: (r) => formatNumber(r.granted) },
       { label: '사용', class: 'num', render: (r) => formatNumber(r.used) },

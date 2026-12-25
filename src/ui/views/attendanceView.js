@@ -5,13 +5,12 @@ import { cancelLeave, findLeaveType, recordLeave } from '../../domain/leave.js'
 import { activeLeaveTypes } from '../../domain/leaveTypes.js'
 import { departmentName } from '../../domain/organization.js'
 import {
-  badge, button, createViewState, field, inlineField, input, section, select, tabs,
+  badge, button, createViewState, field, inlineField, input, section, select, table, tabs,
 } from '../components.js'
 import { shortPeriod } from '../dateText.js'
 import { downloadText, formatNumber, h, readForm } from '../dom.js'
 import { confirmDialog, runAction } from '../feedback.js'
 import { recordList, recordListState } from '../recordList.js'
-import { splitTable } from '../splitTable.js'
 import { balancePanel, leaveRuleNote } from './leaveBalancePanel.js'
 
 const FIRST_ROWS = 10
@@ -103,7 +102,7 @@ const monthlyPanel = (state, today, rerender) => {
       inlineField('부서', select('deptId', [['', '전체'], ...state.departments.map((d) => [d.id, d.name])], deptId, { onChange })),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: onlyRecorded, onChange: (event) => { view.set({ onlyRecorded: event.target.checked }); rerender() } }), '기록 있는 직원만'),
       button('CSV 내려받기', () => downloadText(`근태_${month}.csv`, attendanceCsv(state, { month, asOf: today }), 'text/csv;charset=utf-8')))),
-    splitTable([
+    table([
       { label: '이름', render: (r) => h('a', { href: `#/employee?id=${r.employee.id}` }, r.employee.name) },
       { label: '부서', render: (r) => departmentName(state, r.employee.deptId) },
       ...types.map((type) => ({ label: type, class: 'num', render: (r) => (r.counts[type] ? formatNumber(r.counts[type]) : '') })),

@@ -7,7 +7,7 @@ import { annualLeaveBalance } from './leave.js'
 import { mandatoryStatus } from './mandatory.js'
 import { percent } from './mandatoryLedger.js'
 
-const MONTHS_SHOWN = 6
+export const MONTHS_SHOWN = 6
 export const UPCOMING_DAYS = 14
 
 const membersOf = (state, deptId) => state.employees
@@ -18,7 +18,7 @@ const leavesBetween = (state, memberIds, start, end) => state.leaves
   .filter((r) => !r.cancelled && memberIds.has(r.employeeId) && rangesOverlap([r.startDate, r.endDate], [start, end]))
 
 // 퇴사한 사람의 그달 근태도 센다 (월간 보고서와 같은 기준)
-const attendanceIn = (state, deptId, month, today) => {
+export const attendanceIn = (state, deptId, month, today) => {
   const ids = new Set(state.employees.filter((e) => e.deptId === deptId).map((e) => e.id))
   const records = state.attendance.filter((r) => !r.cancelled && ids.has(r.employeeId) && monthOf(r.date) === month && r.date <= today)
   const count = (type) => records.filter((r) => r.type === type).length
@@ -26,7 +26,7 @@ const attendanceIn = (state, deptId, month, today) => {
 }
 
 // 의무교육 점검 화면의 결과에서 이 부서 사람만 남긴다
-const coursesOf = (status, deptId) => status
+export const coursesOf = (status, deptId) => status
   .map(({ course, targets, incomplete }) => ({
     title: course.title,
     targets: targets.filter((e) => e.deptId === deptId).length,
@@ -56,6 +56,21 @@ export const departmentOverview = (state, today) => {
   })
 }
 
+// 회사 전체 값. 부서 비율의 평균이 아니라 인원과 시간을 더해 다시 계산한다
+export const companyTotal = (rows) => {
+  const sum = (pick) => rows.reduce((total, row) => total + pick(row), 0)
+  const headcount = sum((r) => r.headcount)
+  const done = sum((r) => r.mandatory.done)
+  const targets = sum((r) => r.mandatory.targets)
+  return {
+    headcount,
+    suspended: sum((r) => r.suspended),
+    leaveToday: sum((r) => r.leaveToday),
+    perPerson: headcount ? Math.round((sum((r) => r.hours) / headcount) * 10) / 10 : 0,
+    mandatory: { done, targets, rate: percent(done, targets) },
+  }
+}
+
 const upcomingOf = (state, members, today) => {
   const names = new Map(members.map((e) => [e.id, e.name]))
   return leavesBetween(state, names, today, addDays(today, UPCOMING_DAYS - 1))
@@ -64,13 +79,15 @@ const upcomingOf = (state, members, today) => {
 }
 
 export const departmentDetail = (state, deptId, today) => {
-  const summary = departmentOverview(state, today).find((row) => row.dept.id === deptId)
+  const rows = departmentOverview(state, today)
+  const summary = rows.find((row) => row.dept.id === deptId)
   if (!summary) return null
   const year = yearOf(today)
   const members = membersOf(state, deptId)
   const courses = coursesOf(mandatoryStatus(state, year), deptId)
   return {
     summary,
+    total: companyTotal(rows),
     courses,
     members: members.map((employee) => ({
       employee,

@@ -43,7 +43,7 @@ const retireForm = (store, emp, today) => {
     event.preventDefault()
     const { leaveDate } = readForm(form)
     const yes = await confirmDialog(retireMessage(store.getState(), emp, leaveDate), '퇴사 처리')
-    if (yes) runAction(store, (s, ctx) => retireEmployee(s, emp.id, leaveDate, ctx), '퇴사 처리했습니다.')
+    if (yes) runAction(store, (s, ctx) => retireEmployee(s, emp.id, leaveDate, ctx), '퇴사 처리했습니다. 직원 관리에서 상태를 「퇴사」로 고르면 볼 수 있습니다.')
   })
   return form
 }

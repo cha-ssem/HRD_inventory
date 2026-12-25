@@ -1,8 +1,8 @@
-// 근태·휴가: 한 화면 배치, 좌우로 나눈 표, 최근 10건
+// 근태·휴가: 한 화면 배치, 한 단으로 이어지는 표, 최근 10건
 import { expect, test } from '@playwright/test'
 import { loadSample } from './helpers.js'
 
-const TABS = [['attendance', '근태 입력'], ['leave', '휴가 입력'], ['monthly', '월별 현황'], ['balance', '연차 잔여']]
+const TABS = [['attendance', '근태 입력'], ['leave', '휴가 입력']]
 const records = (page) => page.locator('.record-list')
 const names = (page) => page.locator('main tbody tr td:first-child').allInnerTexts()
 
@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
 })
 
-test('네 탭 모두 PC(1280×800)에서 스크롤 없이 보인다', async ({ page }) => {
+test('입력 탭은 PC(1280×800)에서 스크롤 없이 보인다', async ({ page }) => {
   for (const [tab, label] of TABS) {
     await page.goto(`/#/attendance?tab=${tab}`)
     await expect(page.getByRole('tab', { selected: true })).toHaveText(label)
@@ -30,26 +30,19 @@ test('기록은 최근 10건을 먼저 보이고, 더 보기로 이어 본다', 
   }
 })
 
-test('월별 현황과 연차 잔여는 좌우로 나눠도 빠지거나 겹치는 직원이 없고, 좁은 화면에서는 한 줄이다', async ({ page }) => {
+test('월별 현황과 연차 잔여는 한 단이고, 내려도 표 제목 줄이 메뉴 아래에 남는다', async ({ page }) => {
   const count = await page.evaluate(() => JSON.parse(localStorage.getItem('hr-web:v1')).employees.filter((e) => e.status !== '퇴사').length)
   for (const tab of ['monthly', 'balance']) {
-    await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto(`/#/attendance?tab=${tab}`)
     await expect(page.getByRole('tab', { selected: true })).toHaveText(tab === 'monthly' ? '월별 현황' : '연차 잔여')
-    await expect(page.locator('main table')).toHaveCount(2)
-    const split = await names(page)
-    expect(new Set(split).size).toBe(count)
-    expect(split).toHaveLength(count)
-    await page.setViewportSize({ width: 900, height: 800 })
     await expect(page.locator('main table')).toHaveCount(1)
-    expect(await names(page)).toEqual(split)
+    const shown = await names(page)
+    expect(new Set(shown).size).toBe(count)
+    expect(shown).toHaveLength(count)
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    const gap = () => page.evaluate(() => Math.abs(document.querySelector('main thead th').getBoundingClientRect().top - document.querySelector('.topbar').getBoundingClientRect().bottom))
+    await expect.poll(gap).toBeLessThanOrEqual(1)
   }
-})
-
-test('부서를 골라 줄이 적으면 표를 나누지 않는다', async ({ page }) => {
-  await page.goto('/#/attendance?tab=monthly')
-  await page.locator('.filters').getByLabel('부서').selectOption({ label: '생산' })
-  await expect(page.locator('main table')).toHaveCount(1)
 })
 
 test('오늘 휴가는 입력 칸 아래에 이름과 종류로 나온다', async ({ page }) => {

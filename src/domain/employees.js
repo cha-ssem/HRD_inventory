@@ -117,7 +117,7 @@ export const retireEmployee = (state, id, leaveDate, ctx) => {
 
 const matchesQuery = (emp, query) => {
   const q = clean(query).toLowerCase()
-  return !q || emp.name.toLowerCase().includes(q) || emp.empNo.toLowerCase().includes(q)
+  return !q || [emp.name, emp.empNo, emp.job].some((text) => (text ?? '').toLowerCase().includes(q))
 }
 
 const matchesStatus = (emp, status) => {
@@ -126,5 +126,27 @@ const matchesStatus = (emp, status) => {
   return emp.status === status
 }
 
-export const searchEmployees = (employees, { query = '', deptId = '', status = '' } = {}) =>
-  employees.filter((emp) => matchesQuery(emp, query) && (!deptId || emp.deptId === deptId) && matchesStatus(emp, status))
+const inYear = (date, year) => !year || (date ?? '').startsWith(`${year}-`)
+
+// 고른 조건에 모두 맞는 직원만. 빈 조건은 거르지 않는다
+export const searchEmployees = (employees, {
+  query = '', deptId = '', status = '', rank = '', employmentType = '', hireYear = '', leaveYear = '',
+} = {}) => employees.filter((emp) => matchesQuery(emp, query)
+  && (!deptId || emp.deptId === deptId)
+  && (!rank || emp.rank === rank)
+  && (!employmentType || emp.employmentType === employmentType)
+  && matchesStatus(emp, status)
+  && inYear(emp.hireDate, hireYear)
+  && inYear(emp.leaveDate, leaveYear))
+
+// 그 날짜 항목(hireDate, leaveDate)에 실제로 있는 연도. 최근 해부터
+export const yearsIn = (employees, key) =>
+  [...new Set(employees.map((emp) => emp[key]).filter(Boolean).map((date) => date.slice(0, 4)))].sort().reverse()
+
+export const showsLeavers = (status) => status === '' || status === '퇴사'
+
+// 목록 순서: 퇴사자만 볼 때는 최근에 퇴사한 순서, 나머지는 등록된 순서
+export const listEmployees = (employees, filters) => {
+  const found = searchEmployees(employees, filters)
+  return filters.status === '퇴사' ? found.toSorted((a, b) => (b.leaveDate ?? '').localeCompare(a.leaveDate ?? '')) : found
+}

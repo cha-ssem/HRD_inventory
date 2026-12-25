@@ -1,41 +1,30 @@
 import { EMPLOYEE_CSV_HEADER, importEmployeesCsv } from '../../domain/employeeImport.js'
-import { addEmployee, searchEmployees, STATUSES } from '../../domain/employees.js'
+import { addEmployee, listEmployees } from '../../domain/employees.js'
 import { toCsv } from '../../domain/csv.js'
 import { departmentName } from '../../domain/organization.js'
 import {
-  badge, button, createViewState, inlineField, input, pageHeader, section, select, STATUS_TONE,
+  badge, button, pageHeader, section, STATUS_TONE, table,
 } from '../components.js'
 import { clear, downloadText, h, readFileText, readForm } from '../dom.js'
 import { runAction, toast } from '../feedback.js'
 import { foldPanel } from '../foldPanel.js'
-import { splitTable } from '../splitTable.js'
+import { employeeFilterBar, employeeFilters, openWithDept } from './employeeFilters.js'
 import { employeeFields } from './employeeForm.js'
 
 const MAX_FILE_BYTES = 1024 * 1024
 
-const filters = createViewState({ query: '', deptId: '', status: 'employed' })
-
-const listTable = (state, list) => splitTable([
+// 퇴사일 칸은 퇴사자가 목록에 있을 때만 넣는다
+const listTable = (state, list) => table([
   { label: '사번', render: (e) => e.empNo },
   { label: '이름', render: (e) => h('a', { href: `#/employee?id=${e.id}` }, e.name) },
   { label: '부서', render: (e) => departmentName(state, e.deptId) },
   { label: '직급', render: (e) => e.rank },
   { label: '직무', render: (e) => e.job },
+  { label: '고용 형태', render: (e) => e.employmentType },
   { label: '입사일', render: (e) => e.hireDate },
+  ...(list.some((e) => e.leaveDate) ? [{ label: '퇴사일', render: (e) => e.leaveDate || '-' }] : []),
   { label: '상태', render: (e) => badge(e.status, STATUS_TONE[e.status]) },
 ], list, '조건에 맞는 직원이 없습니다.')
-
-const filterBar = (state, refresh) => {
-  const onChange = (event) => {
-    filters.set({ [event.target.name]: event.target.value })
-    refresh()
-  }
-  const { query, deptId, status } = filters.get()
-  return h('div', { class: 'filters' },
-    inlineField('검색', input('query', { value: query, placeholder: '이름 또는 사번', onInput: onChange, type: 'search' })),
-    inlineField('부서', select('deptId', [['', '전체'], ...state.departments.map((d) => [d.id, d.name])], deptId, { onChange })),
-    inlineField('상태', select('status', [['employed', '재직·휴직'], ['', '전체'], ...STATUSES], status, { onChange })))
-}
 
 const addForm = (state, store) => {
   const form = h('form', { class: 'form', 'aria-label': '직원 등록' },
@@ -76,20 +65,21 @@ const importPanel = (store) => {
 }
 
 export const renderEmployees = ({ store, state, params }) => {
-  if (params.dept && params.dept !== filters.get().deptId) filters.set({ deptId: params.dept, status: 'employed' })
+  openWithDept(params.dept)
   const listBox = h('div', {})
   const count = h('span', { class: 'muted', role: 'status' })
   const refresh = () => {
-    const list = searchEmployees(store.getState().employees, filters.get())
+    const list = listEmployees(store.getState().employees, employeeFilters())
     count.textContent = `${list.length}명`
     clear(listBox).append(listTable(store.getState(), list))
   }
   refresh()
+  const { bar, reset } = employeeFilterBar(state, refresh)
   const folds = state.departments.length ? [addForm(state, store), importPanel(store)] : []
   return h('div', { class: 'compact' },
     pageHeader('직원 관리', '퇴사한 직원은 지우지 않고 상태로 남깁니다.', ...folds.map((f) => f.toggle)),
     folds.length ? folds.map((f) => f.panel) : section('', h('p', {}, '먼저 ', h('a', { href: '#/settings?tab=org' }, '설정'), '에서 부서를 만들어 주세요.')),
     h('section', { class: 'panel' },
-      h('div', { class: 'panel-tools' }, h('div', { class: 'title-count' }, h('h2', {}, '직원 목록'), count), filterBar(state, refresh)),
-      listBox))
+      h('div', { class: 'panel-tools' }, h('div', { class: 'title-count' }, h('h2', {}, '직원 목록'), count), reset),
+      bar, listBox))
 }

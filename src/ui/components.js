@@ -7,8 +7,12 @@ export const pageHeader = (title, description, ...actions) =>
 
 export const section = (title, ...children) => h('section', { class: 'panel' }, title ? h('h2', {}, title) : null, children)
 
-export const statCard = (label, value, href, tone = '') =>
-  h('a', { class: `stat ${tone}`, href }, h('span', { class: 'stat-label' }, label), h('strong', { class: 'stat-value' }, value))
+// note: 값 옆에 작게 붙이는 견줄 값 (예: 전체 82%)
+export const statCard = (label, value, href, tone = '', note = '') => {
+  const number = h('strong', { class: 'stat-value' }, value)
+  return h('a', { class: `stat ${tone}`, href }, h('span', { class: 'stat-label' }, label),
+    note ? h('span', { class: 'stat-row' }, number, h('span', { class: 'stat-note' }, note)) : number)
+}
 
 export const field = (label, control, hint) =>
   h('label', { class: 'field' }, h('span', { class: 'field-label' }, label), control, hint ? h('span', { class: 'hint' }, hint) : null)

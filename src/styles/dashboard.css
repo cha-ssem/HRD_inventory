@@ -37,7 +37,7 @@
   .dept-main { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
 }
 
-/* 내용이 많은 부서 상세와 직원 상세는 한 줄 29px. 직원이 많은 부서(.dept-tight)만 26px로 더 촘촘히 */
+/* 내용이 많은 부서 현황과 직원 상세는 한 줄 29px. 직원이 많은 부서(.dept-tight)만 26px로 더 촘촘히 */
 .compact .dept-main :is(th, td), .compact .person-main :is(th, td) { padding-block: 3px; }
 .dept-main .course-progress { padding-block: 5px; }
 .compact .dept-members :is(th, td) { padding-inline: 7px; }
@@ -49,6 +49,22 @@
 .compact .dept-tight > .panel { padding-block: 10px; }
 .compact .dept-tight h2 { margin-bottom: 6px; }
 .compact .dept-tight :is(th, td) { padding-block: 1.5px; }
+
+/* 부서 현황 첫 화면 */
+.stat-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.stat-note { color: var(--muted); font-size: 0.88rem; white-space: nowrap; }
+.zero { color: var(--muted); }
+.has-count { font-weight: 600; }
+.bar-cell { display: grid; grid-template-columns: minmax(60px, 1fr) max-content; align-items: center; gap: 10px; min-width: 150px; }
+.bar-text { min-width: 4.2rem; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bar-cell.low .course-fill { background: var(--warn); }
+.bar-cell.low .bar-text { color: var(--warn); font-weight: 600; }
+.compact .dept-compare { margin-bottom: 12px; }
+.compact .dept-compare :is(th, td), .compact .dept-trend :is(th, td) { padding-block: 3px; }
+.compact > .two-col:last-child { margin-bottom: 0; }
+.missing-list li { display: grid; grid-template-columns: 5.5rem 2.6rem minmax(0, 1fr); gap: 0 8px; padding: 3px 0; }
+.missing-names { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.dept-trend .heat { display: inline-block; min-width: 2.2rem; padding: 0 6px; border-radius: 4px; background: color-mix(in srgb, var(--blue) var(--heat), transparent); }
 
 /* 직원 상세 */
 .fold-panel > summary, .fold-panel:not([open]) { display: none; }
@@ -86,6 +102,13 @@
 .panel-tools .filters { align-items: center; }
 .panel-tools .check { padding: 0; }
 .panel-tools ~ p { margin: 6px 0; }
+/* 직원 관리 필터: 칸이 일곱 개여도 PC에서 한 줄에 들어오게 이름을 칸 위에 둔다 */
+.employee-filters { gap: 8px 12px; margin-bottom: 10px; }
+.employee-filters .inline-field { flex: 1 1 110px; min-width: 0; flex-direction: column; align-items: stretch; gap: 2px; }
+.employee-filters .inline-field:first-child { flex-grow: 2; }
+.employee-filters .inline-field[hidden] { display: none; }
+.employee-filters :is(input, select) { width: 100%; min-width: 0; height: 38px; }
+.panel-tools .btn[hidden] { display: none; }
 .split-table.is-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; align-items: start; }
 /* 글꼴이 넓은 PC에서 날짜와 사번이 두 줄로 꺾이지 않게 옆 여백을 줄인다 */
 .compact .split-table th, .compact .split-table td { padding-inline: 5px; }
