@@ -7,7 +7,7 @@ import { baseState, employee, makeCtx } from './helpers.js'
 describe('M3 CSV 가져오기 한도', () => {
   it(`${MAX_IMPORT_ROWS}줄을 넘으면 한 명도 등록하지 않고 안내한다`, () => {
     const rows = Array.from({ length: MAX_IMPORT_ROWS + 1 }, (_, i) => `T${i},이름,생산,사원,조립,2024-01-02,정규직`)
-    const text = ['사번,이름,부서,직급,직무,입사일,고용형태', ...rows].join('\n')
+    const text = ['사번,이름,부서,직급,직무,입사일,고용형태,회사메일,개인메일', ...rows].join('\n')
     expect(importEmployeesCsv(baseState(), text, makeCtx()).error).toBe(`한 번에 ${MAX_IMPORT_ROWS}명까지 등록할 수 있습니다. 파일을 나눠 주세요.`)
   })
 })
@@ -26,7 +26,7 @@ const withRecords = () => ({
     { id: 'l2', employeeId: 'e1', leaveTypeId: 'annual', startDate: '2026-12-30', endDate: '2027-01-02', days: 2, cancelled: false },
   ],
 })
-const input = { empNo: 'A001', name: '김하늘', deptId: 'd1', rank: '사원', job: '조립', employmentType: '정규직' }
+const input = { empNo: 'A001', name: '김하늘', deptId: 'd1', rank: '사원', job: '조립', employmentType: '정규직', companyEmail: 'a001@example.com' }
 
 describe('M4 입사일을 기록보다 뒤로 바꾸지 않는다', () => {
   it('가장 이른 기록 이후로 바꾸면 막고 건수를 알려 준다 (취소 기록은 세지 않음)', () => {

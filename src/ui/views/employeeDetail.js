@@ -66,7 +66,8 @@ const summaryCards = (balance, training, latest, today) => {
 }
 
 const factsText = (state, emp) => [
-  departmentName(state, emp.deptId), emp.rank, emp.job, emp.employmentType, `입사 ${emp.hireDate}`, emp.leaveDate ? `퇴사 ${emp.leaveDate}` : '',
+  departmentName(state, emp.deptId), emp.rank, emp.job, emp.employmentType, `입사 ${emp.hireDate}`,
+  emp.status === '퇴사' ? `퇴사 ${emp.leaveDate}` : emp.companyEmail || '회사메일 없음',
 ].filter(Boolean).join(' · ')
 
 export const renderEmployeeDetail = ({ store, state, params, today }) => {
@@ -76,8 +77,8 @@ export const renderEmployeeDetail = ({ store, state, params, today }) => {
   const edit = editPanel(state, store, emp, today)
   const balance = annualLeaveBalance(state, emp.id, today)
   const training = employeeTraining(state, emp.id, yearOf(today))
-  return h('div', { class: 'compact' },
-    pageHeader([`${emp.name} (${emp.empNo}) `, badge(emp.status, STATUS_TONE[emp.status])], factsText(state, emp),
+  return h('div', { class: 'compact person-page' },
+    pageHeader([`${emp.name} (${emp.empNo}) `, badge(emp.status, STATUS_TONE[emp.status])], h('span', { title: factsText(state, emp) }, factsText(state, emp)),
       edit.toggle, h('a', { class: 'btn', href: `#/issue?id=${emp.id}` }, '증명서 발급'), h('a', { class: 'btn', href: '#/employees' }, '목록으로')),
     edit.panel,
     summaryCards(balance, training, employeeResults(state, emp.id)[0], today),

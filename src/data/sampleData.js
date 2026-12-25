@@ -50,6 +50,8 @@ const buildEmployees = (state, today, rand, ctx) => {
       job: jobs[i % jobs.length],
       hireDate: hire < addDays(today, -1) || i === 29 ? hire : addDays(today, -40),
       employmentType: i % 9 === 8 ? '계약직' : '정규직',
+      companyEmail: `hr${1001 + i}@example.com`,
+      personalEmail: i % 5 === 2 ? `person${i}@example.net` : '',
     }
   })
   const added = people.reduce((s, p) => must(addEmployee(s, p, ctx)), state)

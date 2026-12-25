@@ -31,6 +31,8 @@ export const employee = (overrides = {}) => ({
   hireDate: '2024-03-02',
   leaveDate: '',
   employmentType: '정규직',
+  companyEmail: 'a001@example.com',
+  personalEmail: '',
   status: '재직',
   createdAt: 't',
   updatedAt: 't',

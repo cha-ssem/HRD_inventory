@@ -4,12 +4,12 @@ import { fail, ok } from './result.js'
 
 export const MAX_IMPORT_ROWS = 1000
 
-export const EMPLOYEE_CSV_HEADER = ['사번', '이름', '부서', '직급', '직무', '입사일', '고용형태']
+export const EMPLOYEE_CSV_HEADER = ['사번', '이름', '부서', '직급', '직무', '입사일', '고용형태', '회사메일', '개인메일']
 
 const toInput = (state, cells) => {
-  const [empNo, name, deptName, rank, job, hireDate, employmentType] = cells.map((c) => (c ?? '').trim())
+  const [empNo, name, deptName, rank, job, hireDate, employmentType, companyEmail, personalEmail] = cells.map((c) => (c ?? '').trim())
   const dept = state.departments.find((d) => d.name === deptName)
-  return { dept, deptName, input: { empNo, name, deptId: dept?.id ?? '', rank, job, hireDate, employmentType } }
+  return { dept, deptName, input: { empNo, name, deptId: dept?.id ?? '', rank, job, hireDate, employmentType, companyEmail, personalEmail } }
 }
 
 // 엑셀은 줄 끝에 빈 칸을 붙여 저장하기도 하므로 끝의 빈 칸은 무시한다 (2-0 리뷰 L3)

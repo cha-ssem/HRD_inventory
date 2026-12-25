@@ -14,8 +14,8 @@ const setupDepartments = async (page) => {
 
 const csv30 = () => {
   const rows = Array.from({ length: 30 }, (_, i) =>
-    `T-${100 + i},검사직원${i + 1},${DEPTS[i % 5]},사원,조립,2024-0${1 + (i % 9)}-02,정규직`)
-  return `\uFEFF사번,이름,부서,직급,직무,입사일,고용형태\r\n${rows.join('\r\n')}`
+    `T-${100 + i},검사직원${i + 1},${DEPTS[i % 5]},사원,조립,2024-0${1 + (i % 9)}-02,정규직,t${100 + i}@example.com,`)
+  return `\uFEFF사번,이름,부서,직급,직무,입사일,고용형태,회사메일,개인메일\r\n${rows.join('\r\n')}`
 }
 
 const importCsv = async (page) => {

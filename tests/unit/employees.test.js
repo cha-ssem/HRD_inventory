@@ -5,7 +5,7 @@ import {
 import { baseState, employee, makeCtx } from './helpers.js'
 
 const input = {
-  empNo: ' A100 ', name: ' 이바다 ', deptId: 'd1', rank: '대리', job: '검사', hireDate: '2025-01-02', employmentType: '정규직',
+  empNo: ' A100 ', name: ' 이바다 ', deptId: 'd1', rank: '대리', job: '검사', hireDate: '2025-01-02', employmentType: '정규직', companyEmail: 'a100@example.com',
 }
 
 describe('직원 등록 (EMP-01, 02)', () => {

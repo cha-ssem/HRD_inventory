@@ -4,7 +4,7 @@ import { NO_SORT, nextSort } from '../../domain/employeeSort.js'
 import { button, createViewState, inlineField, input, select } from '../components.js'
 import { h } from '../dom.js'
 
-const DEFAULTS = { query: '', deptId: '', rank: '', employmentType: '', status: 'employed', hireYear: '', leaveYear: '', ...NO_SORT }
+const DEFAULTS = { query: '', deptId: '', rank: '', employmentType: '', status: 'employed', hireYear: '', leaveYear: '', mail: '', ...NO_SORT }
 const ALL = ['', '전체']
 const view = createViewState(DEFAULTS)
 
@@ -30,7 +30,7 @@ const yearOptions = (employees, key, chosen) => {
 }
 
 const filterFields = (state, onChange) => {
-  const { query, deptId, rank, employmentType, status, hireYear, leaveYear } = view.get()
+  const { query, deptId, rank, employmentType, status, hireYear, leaveYear, mail } = view.get()
   return [
     inlineField('검색', input('query', { value: query, placeholder: '이름, 사번, 직무', onInput: onChange, type: 'search' })),
     inlineField('부서', select('deptId', [ALL, ...state.departments.map((d) => [d.id, d.name])], deptId, { onChange })),
@@ -39,6 +39,7 @@ const filterFields = (state, onChange) => {
     inlineField('상태', select('status', [['employed', '재직·휴직'], ALL, ...STATUSES], status, { onChange })),
     inlineField('입사 연도', select('hireYear', yearOptions(state.employees, 'hireDate', hireYear), hireYear, { onChange })),
     inlineField('퇴사 연도', select('leaveYear', yearOptions(state.employees, 'leaveDate', leaveYear), leaveYear, { onChange })),
+    inlineField('회사메일', select('mail', [ALL, ['none', '없음'], ['set', '있음']], mail, { onChange })),
   ]
 }
 

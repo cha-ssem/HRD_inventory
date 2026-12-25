@@ -74,7 +74,7 @@ test('부서 현황에서 온 뒤 조건을 지우면, 다시 그려져도 부�
 test('필터 칸이 PC에서는 한 줄이고, 휴대폰에서는 화면 밖으로 넘치지 않는다', async ({ page }) => {
   await pick(page, '상태', '')
   const tops = await bar(page).locator('label:visible').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
-  expect(tops).toHaveLength(7)
+  expect(tops).toHaveLength(8)
   expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2)
   await page.setViewportSize({ width: 375, height: 800 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)

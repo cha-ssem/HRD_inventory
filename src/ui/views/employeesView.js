@@ -81,9 +81,9 @@ const importPanel = (store) => {
     errors.slice(0, 5).forEach((message) => toast(message, 'error'))
     if (errors.length > 5) toast(`그 밖에 ${errors.length - 5}줄을 더 등록하지 못했습니다.`, 'error')
   })
-  const template = () => downloadText('직원_등록_양식.csv', toCsv([EMPLOYEE_CSV_HEADER, ['HR-2001', '홍길동', '생산', '사원', '조립', '2026-01-02', '정규직']]), 'text/csv;charset=utf-8')
+  const template = () => downloadText('직원_등록_양식.csv', toCsv([EMPLOYEE_CSV_HEADER, ['HR-2001', '홍길동', '생산', '사원', '조립', '2026-01-02', '정규직', 'name@example.com', '']]), 'text/csv;charset=utf-8')
   return foldPanel({ id: 'employee-import', label: 'CSV로 한꺼번에 등록' },
-    h('p', { class: 'muted' }, `첫 줄: ${EMPLOYEE_CSV_HEADER.join(', ')}. 부서·직급은 설정에 있는 이름과 같아야 합니다. 엑셀에서는 「CSV UTF-8」로 저장합니다.`),
+    h('p', { class: 'muted' }, `첫 줄: ${EMPLOYEE_CSV_HEADER.join(', ')}. 부서·직급은 설정에 있는 이름과 같아야 하고, 개인메일은 비워도 됩니다. 엑셀에서는 「CSV UTF-8」로 저장합니다.`),
     h('div', { class: 'actions' }, button('양식 내려받기', template), fileInput))
 }
 

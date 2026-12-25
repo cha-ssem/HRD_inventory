@@ -8,10 +8,10 @@ describe('직원 CSV 일괄 등록 (EMP-05)', () => {
   it('부서 이름으로 찾아 등록하고, 틀린 줄은 줄 번호와 이유를 알려 준다', () => {
     const text = [
       header,
-      'A100,이바다,생산,대리,검사,2025-01-02,정규직',
-      'A101,,생산,사원,,2025-01-02,정규직',
-      'A102,오솔,없는부서,사원,,2025-01-02,정규직',
-      'A001,중복,품질,사원,,2025-01-02,정규직',
+      'A100,이바다,생산,대리,검사,2025-01-02,정규직,m0@example.com',
+      'A101,,생산,사원,,2025-01-02,정규직,m1@example.com',
+      'A102,오솔,없는부서,사원,,2025-01-02,정규직,m2@example.com',
+      'A001,중복,품질,사원,,2025-01-02,정규직,m3@example.com',
     ].join('\n')
     const state = { ...baseState(), employees: [employee()] }
     const result = importEmployeesCsv(state, text, makeCtx('n'))
@@ -35,13 +35,13 @@ describe('직원 CSV 일괄 등록 (EMP-05)', () => {
 describe('2-0 리뷰 L3 엑셀이 붙인 빈 칸', () => {
   it('첫 줄과 각 줄 끝의 빈 칸은 무시한다', () => {
     const state = { ...baseState(), employees: [] }
-    const text = '사번,이름,부서,직급,직무,입사일,고용형태,,\r\nT1,가나,생산,사원,조립,2024-01-02,정규직,,\r\n'
+    const text = '사번,이름,부서,직급,직무,입사일,고용형태,회사메일,개인메일,,\r\nT1,가나,생산,사원,조립,2024-01-02,정규직,t1@example.com,,,\r\n'
     const result = importEmployeesCsv(state, text, makeCtx())
     expect(result.ok).toBe(true)
     expect(result.value).toEqual({ added: 1, errors: [] })
   })
   it('빈 칸이 아닌 다른 칸이 더 있으면 여전히 양식 오류다', () => {
-    const text = '사번,이름,부서,직급,직무,입사일,고용형태,메모\r\nT1,가나,생산,사원,조립,2024-01-02,정규직,x'
+    const text = '사번,이름,부서,직급,직무,입사일,고용형태,회사메일,개인메일,메모\r\nT1,가나,생산,사원,조립,2024-01-02,정규직,t1@example.com,,x'
     expect(importEmployeesCsv(baseState(), text, makeCtx()).ok).toBe(false)
   })
 })

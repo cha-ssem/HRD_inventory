@@ -13,5 +13,7 @@ export const employeeFields = (state, emp = {}, { withStatus = false } = {}) => 
     field('직무', input('job', { value: emp.job ?? '', maxlength: 30, placeholder: '예: 조립' })),
     field('입사일', input('hireDate', { type: 'date', value: emp.hireDate ?? '', required: true })),
     field('고용 형태', select('employmentType', EMPLOYMENT_TYPES, emp.employmentType ?? '정규직')),
+    field('회사메일', input('companyEmail', { type: 'email', value: emp.companyEmail ?? '', required: emp.status !== '퇴사', maxlength: 100, placeholder: 'name@example.com' })),
+    field('개인메일 (선택)', input('personalEmail', { type: 'email', value: emp.personalEmail ?? '', maxlength: 100 })),
     withStatus && emp.status !== '퇴사' ? field('상태', select('status', EDITABLE_STATUSES, emp.status)) : null)
 }

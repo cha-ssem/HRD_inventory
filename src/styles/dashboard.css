@@ -76,6 +76,15 @@
 .title-count { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
 .head-note { font-size: 0.88rem; }
 .page-head h1 .badge { vertical-align: middle; }
+.person-page .page-head > div:first-child { min-width: 0; }
+.person-page .page-head p { overflow-wrap: anywhere; }
+/* 직원 상세: 메일 주소가 길어도 제목 줄은 한 줄로 두고 끝을 줄인다(마우스를 올리면 전체가 보인다) */
+@media (min-width: 1100px) {
+  .person-page .page-head > div:first-child { flex: 1; flex-wrap: nowrap; min-width: 0; }
+  .person-page .page-head h1 { flex: none; }
+  .person-page .page-head .actions { flex: none; }
+  .person-page .page-head p { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; margin-bottom: 6px; }
 .compact .panel-head h2 { margin: 0; }
 .compact .training-summary p, .compact .dense .panel p { margin: 0 0 6px; }

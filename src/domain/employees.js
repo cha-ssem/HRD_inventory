@@ -1,4 +1,5 @@
 import { isValidDate } from './dates.js'
+import { emailOwner, emailProblem, hasCompanyEmail } from './email.js'
 import { clean, fail, ok, replaceById } from './result.js'
 
 const active = (list, employeeId) => list.filter((r) => !r.cancelled && r.employeeId === employeeId)
@@ -45,6 +46,8 @@ const normalizeInput = (input) => ({
   job: clean(input.job),
   hireDate: clean(input.hireDate),
   employmentType: clean(input.employmentType),
+  companyEmail: clean(input.companyEmail),
+  personalEmail: clean(input.personalEmail),
 })
 
 // 퇴사자가 원래 부서에 그대로 있으면 그 부서를 사용 중지했어도 고칠 수 있다 (2-0 리뷰 L4)
@@ -62,17 +65,19 @@ const validateFields = (state, data, current) => {
   if (data.job.length > 30) return '직무는 30자 이내로 입력해 주세요.'
   if (!isValidDate(data.hireDate)) return '입사일을 올바른 날짜로 입력해 주세요.'
   if (!EMPLOYMENT_TYPES.includes(data.employmentType)) return '고용 형태를 목록에서 선택해 주세요.'
-  return ''
+  return emailProblem(data, current)
 }
 
-const duplicateEmpNo = (state, empNo, exceptId) =>
-  state.employees.some((emp) => emp.id !== exceptId && emp.empNo.toLowerCase() === empNo.toLowerCase())
+const duplicateProblem = (state, { empNo, companyEmail }, exceptId) => {
+  if (state.employees.some((emp) => emp.id !== exceptId && emp.empNo.toLowerCase() === empNo.toLowerCase())) return `사번 ${empNo}은 이미 등록되어 있습니다.`
+  const owner = emailOwner(state.employees, companyEmail, exceptId)
+  return owner ? `회사메일 ${companyEmail}은 ${owner.name}(${owner.empNo}) 님이 쓰고 있습니다.` : ''
+}
 
 export const addEmployee = (state, input, ctx) => {
   const data = normalizeInput(input)
-  const error = validateFields(state, data)
+  const error = validateFields(state, data) || duplicateProblem(state, data)
   if (error) return fail(error)
-  if (duplicateEmpNo(state, data.empNo)) return fail(`사번 ${data.empNo}은 이미 등록되어 있습니다.`)
   const at = ctx.now()
   const created = { id: ctx.newId(), ...data, leaveDate: '', status: '재직', createdAt: at, updatedAt: at }
   return ok({ ...state, employees: [...state.employees, created] }, created)
@@ -82,9 +87,10 @@ export const updateEmployee = (state, id, input, ctx) => {
   const current = findEmployee(state, id)
   if (!current) return fail('직원을 찾을 수 없습니다.')
   const data = normalizeInput(input)
-  const error = validateFields(state, data, current)
+  // 퇴사자는 주소를 새 직원이 이어받았어도 다른 정보를 고칠 수 있다
+  const checked = current.status === '퇴사' ? { ...data, companyEmail: '' } : data
+  const error = validateFields(state, data, current) || duplicateProblem(state, checked, id)
   if (error) return fail(error)
-  if (duplicateEmpNo(state, data.empNo, id)) return fail(`사번 ${data.empNo}은 이미 등록되어 있습니다.`)
   const early = data.hireDate > current.hireDate ? recordsBefore(state, id, data.hireDate) : 0
   if (early) return fail(`입사일(${data.hireDate})보다 앞선 기록이 ${early}건 있습니다. 그 기록을 먼저 취소하거나 입사일을 다시 확인해 주세요.`)
   const requested = input.status === undefined ? current.status : clean(input.status)
@@ -130,12 +136,13 @@ const inYear = (date, year) => !year || (date ?? '').startsWith(`${year}-`)
 
 // 고른 조건에 모두 맞는 직원만. 빈 조건은 거르지 않는다
 export const searchEmployees = (employees, {
-  query = '', deptId = '', status = '', rank = '', employmentType = '', hireYear = '', leaveYear = '',
+  query = '', deptId = '', status = '', rank = '', employmentType = '', hireYear = '', leaveYear = '', mail = '',
 } = {}) => employees.filter((emp) => matchesQuery(emp, query)
   && (!deptId || emp.deptId === deptId)
   && (!rank || emp.rank === rank)
   && (!employmentType || emp.employmentType === employmentType)
   && matchesStatus(emp, status)
+  && (!mail || hasCompanyEmail(emp) === (mail === 'set'))
   && inYear(emp.hireDate, hireYear)
   && inYear(emp.leaveDate, leaveYear))
 

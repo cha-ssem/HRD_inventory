@@ -42,6 +42,7 @@ test('등록 버튼을 누르면 양식이 펼쳐지고, 등록하면 접히며 
   await form(page).getByLabel('부서').selectOption({ index: 1 })
   await form(page).getByLabel('직급').selectOption({ index: 1 })
   await form(page).getByLabel('입사일').fill('2026-12-01')
+  await form(page).getByLabel('회사메일').fill('zz1@example.com')
   await form(page).getByRole('button', { name: '등록' }).click()
   await expect(form(page)).toBeHidden()
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
