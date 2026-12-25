@@ -27,7 +27,7 @@ const leavesBetween = (state, start, end) => {
 export const todoList = (state, today) => ({
   courses: mandatoryStatus(state, yearOf(today))
     .filter(({ incomplete }) => incomplete.length > 0)
-    .map(({ course, incomplete }) => ({ id: course.id, title: course.title, count: incomplete.length }))
+    .map(({ course, incomplete, targets }) => ({ id: course.id, title: course.title, count: incomplete.length, total: targets.length }))
     .toSorted((a, b) => b.count - a.count),
   daysLeft: daysBetween(today, `${yearOf(today)}-12-31`) + 1,
   urgent: today.slice(5, 7) >= URGENT_FROM_MONTH,
@@ -64,3 +64,6 @@ export const attendanceTrend = (state, today) => {
     return { dept, previous, recent, change: recent - previous, alert: recent - previous >= ALERT_INCREASE }
   }).toSorted((a, b) => b.change - a.change || b.recent - a.recent)
 }
+
+// 앞의 몇 줄만 보여 주고 나머지는 수만 알려 준다
+export const topRows = (rows, limit) => ({ shown: rows.slice(0, limit), hidden: Math.max(0, rows.length - limit) })

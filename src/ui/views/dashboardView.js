@@ -14,14 +14,13 @@ const emptyGuide = () =>
 export const renderDashboard = ({ state, today }) => {
   if (state.employees.length === 0) return h('div', {}, pageHeader('대시보드', `${today} 기준`), emptyGuide())
   const stats = dashboardStats(state, today)
-  return h('div', {},
+  return h('div', { class: 'dashboard' },
     pageHeader('대시보드', `${today} 기준`),
     h('div', { class: 'stats' },
       statCard('재직 인원', `${stats.headcount}명`, '#/employees'),
       statCard('이번 달 입사 · 퇴사', `${stats.hiredThisMonth} · ${stats.leftThisMonth}명`, '#/employees'),
       statCard('오늘 휴가', `${stats.onLeaveToday}명`, '#/attendance?tab=leave'),
       statCard(`${stats.year}년 의무교육 미이수`, `${stats.mandatoryIncomplete}명`, '#/training?tab=mandatory', stats.mandatoryIncomplete ? 'warn' : '')),
-    todoSection(state, today),
-    leaveSection(state, today),
-    trendSection(state, today))
+    h('div', { class: 'two-col' }, todoSection(state, today), trendSection(state, today)),
+    leaveSection(state, today))
 }

@@ -1,7 +1,7 @@
 // 대시보드 질문 3개 (src/domain/dashboardQuestions.js, Step 5)
 import { describe, expect, it } from 'vitest'
 import { buildSampleState } from '../../src/data/sampleData.js'
-import { attendanceTrend, leaveWeeks, todoList } from '../../src/domain/dashboardQuestions.js'
+import { attendanceTrend, leaveWeeks, todoList, topRows } from '../../src/domain/dashboardQuestions.js'
 import { mondayOf } from '../../src/domain/dates.js'
 import { departmentOverview } from '../../src/domain/departmentStatus.js'
 import { mandatoryStatus } from '../../src/domain/mandatory.js'
@@ -29,7 +29,7 @@ describe('이번 주에 챙겨야 할 일', () => {
     enrollments: [{ id: '1', employeeId: 'q', courseId: '끝', date: '2026-03-02', hours: 1, completed: true, cancelled: false }],
   })
   it('남은 의무교육을 인원이 많은 과정부터 보여 주고, 다 마친 과정은 뺀다', () => {
-    expect(todoList(state, TODAY).courses).toEqual([{ id: '많이', title: '많이', count: 3 }, { id: '적게', title: '적게', count: 1 }])
+    expect(todoList(state, TODAY).courses).toEqual([{ id: '많이', title: '많이', count: 3, total: 3 }, { id: '적게', title: '적게', count: 1, total: 1 }])
   })
   it('올해 남은 날은 오늘을 포함하고, 10월부터만 주의로 표시한다', () => {
     expect(todoList(state, TODAY)).toMatchObject({ daysLeft: 8, urgent: true })
@@ -87,11 +87,23 @@ describe('지각·결근이 늘어난 부서', () => {
   })
 })
 
+describe('부서가 많을 때', () => {
+  it('많이 늘어난 순서로 앞의 몇 곳만 보여 주고 나머지 수를 알려 준다', () => {
+    const rows = [1, 2, 3, 4, 5, 6, 7]
+    expect(topRows(rows, 5)).toEqual({ shown: [1, 2, 3, 4, 5], hidden: 2 })
+    expect(topRows(rows.slice(0, 5), 5)).toEqual({ shown: [1, 2, 3, 4, 5], hidden: 0 })
+  })
+})
+
 describe('샘플 데이터', () => {
   const sample = buildSampleState(TODAY)
   it('의무교육 점검 화면과 같은 인원이 나온다', () => {
     const expected = mandatoryStatus(sample, 2026).filter((r) => r.incomplete.length).map((r) => [r.course.id, r.incomplete.length])
     expect(Object.fromEntries(todoList(sample, TODAY).courses.map((c) => [c.id, c.count]))).toEqual(Object.fromEntries(expected))
+  })
+  it('과정별 대상 인원도 의무교육 점검 화면과 같다', () => {
+    const totals = Object.fromEntries(mandatoryStatus(sample, 2026).map((r) => [r.course.id, r.targets.length]))
+    todoList(sample, TODAY).courses.forEach((c) => expect(c.total).toBe(totals[c.id]))
   })
   it('앞으로의 휴가가 있어 몰리는 주가 보인다', () => {
     expect(leaveWeeks(sample, TODAY).slice(1).some((w) => w.peak)).toBe(true)

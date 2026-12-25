@@ -1,5 +1,6 @@
 import './styles/base.css'
 import './styles/header.css'
+import './styles/dashboard.css'
 import './styles/print.css'
 import faviconUrl from './assets/barcode-logo-black.png'
 import { STORAGE_KEY, createStorage, getBrowserStorageBackend } from './data/storage.js'
