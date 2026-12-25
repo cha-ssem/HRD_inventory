@@ -30,6 +30,28 @@ test('막대를 누르면 옆 명단이 그 주로 바뀌고, 다시 누르면 �
   expect(await list.innerText()).toBe(before)
 })
 
+test('요약 카드는 대시보드, 부서 상세, 직원 상세에서 같은 높이이고 이름 아래에 큰 숫자가 온다', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const ids = await page.evaluate(() => {
+    const { departments, employees } = JSON.parse(localStorage.getItem('hr-web:v1'))
+    return { dept: departments[0].id, employee: employees[0].id }
+  })
+  const heights = []
+  for (const [path, heading] of [['/', '대시보드'], [`/departments?id=${ids.dept}`, '부서 현황:'], [`/employee?id=${ids.employee}`, '(HR-1001)']]) {
+    await page.goto(`/#${path}`)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(heading)
+    await expect(page.locator('.stat')).toHaveCount(4)
+    const cards = await page.locator('.stat').evaluateAll((els) => els.map((el) => ({
+      height: Math.round(el.getBoundingClientRect().height),
+      stacked: el.querySelector('.stat-value').getBoundingClientRect().top >= el.querySelector('.stat-label').getBoundingClientRect().bottom,
+    })))
+    expect(cards.every((card) => card.stacked)).toBe(true)
+    heights.push(...cards.map((card) => card.height))
+  }
+  expect(new Set(heights).size).toBe(1)
+  expect(heights[0]).toBeGreaterThan(85)
+})
+
 test('PC(1280×800)에서 스크롤 없이 모두 보인다', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await expect(page.locator('.week-bar')).toHaveCount(8)

@@ -12,9 +12,7 @@
 .compact .panel h3 { margin: 0 0 6px; font-size: 0.95rem; }
 .compact ul { margin: 0; padding: 0; list-style: none; }
 
-/* 숫자 카드: 이름과 숫자를 한 줄에 */
-.compact .stat { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px; padding: 9px 14px; }
-.compact .stat-value { font-size: 1.35rem; white-space: nowrap; }
+.compact .stat-value { white-space: nowrap; }
 
 /* 남은 의무교육 */
 .course-progress { display: grid; grid-template-columns: minmax(0, 13rem) minmax(60px, 1fr) 7rem; align-items: center; gap: 0 12px; padding: 6px 0; }
@@ -37,6 +35,10 @@
 }
 
 .compact .dept-main th, .compact .dept-main td, .compact .dense th, .compact .dense td { padding-block: 3px; }
+/* 요약 카드가 높은 두 화면은 기록 칸의 여백을 줄여 한 화면에 맞춘다 */
+.compact .dept-main > .panel, .compact .person-main > .panel { padding-block: 10px; }
+.compact .dept-main h2 { margin-bottom: 6px; }
+.compact .dept-main :is(th, td), .compact .person-main :is(th, td) { padding-block: 1.5px; }
 
 /* 직원 상세 */
 .fold-panel > summary, .fold-panel:not([open]) { display: none; }
@@ -189,7 +191,6 @@
   .review-tables th:last-child, .review-tables td.num { white-space: nowrap; }
   .compact .page-head { flex-wrap: wrap; }
   .compact .stats { gap: 8px; }
-  .compact .stat { flex-direction: column; gap: 0; padding: 8px 12px; }
   .compare-panel .group-count { display: block; }
   .compare-panel td:nth-child(2), .compare-panel td:nth-child(3) { white-space: nowrap; }
   .compact .compare-panel th, .compact .compare-panel td { padding-inline: 5px; }

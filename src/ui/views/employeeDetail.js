@@ -81,6 +81,6 @@ export const renderEmployeeDetail = ({ store, state, params, today }) => {
       edit.toggle, h('a', { class: 'btn', href: '#/employees' }, '목록으로')),
     edit.panel,
     summaryCards(balance, training, employeeResults(state, emp.id)[0], today),
-    h('div', { class: 'two-col dense' }, trainingPanel(state, emp, training), reviewPanel(state, emp)),
-    h('div', { class: 'two-col dense' }, leavePanel(state, emp, balance), attendancePanel(state, emp)))
+    h('div', { class: 'two-col dense person-main' }, trainingPanel(state, emp, training), reviewPanel(state, emp)),
+    h('div', { class: 'two-col dense person-main' }, leavePanel(state, emp, balance), attendancePanel(state, emp)))
 }
