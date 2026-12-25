@@ -27,7 +27,7 @@ const openLarge = (survey) => {
 
 const fileName = (survey) => `${survey.title.replace(/[\\/:*?"<>|]/g, ' ').trim()} QR.png`
 
-export const sharePanel = (survey, today, onClose) => {
+export const sharePanel = (survey, today, { onClose, onMail }) => {
   const status = surveyStatus(survey, today)
   return h('section', { class: 'panel survey-share', 'aria-label': '응답 링크' },
     qrImage(survey.url, '응답 화면 QR 코드'),
@@ -38,5 +38,6 @@ export const sharePanel = (survey, today, onClose) => {
       survey.closed ? h('p', { class: 'warn-text' }, '응답을 마감한 설문입니다. 받으려면 아래 목록에서 [다시 받기]를 누르세요.') : null,
       status === '마감일 지남' ? h('p', { class: 'warn-text' }, '마감일이 지났지만 아직 응답을 받고 있습니다.') : null,
       h('div', { class: 'row-actions' }, button('링크 복사', () => copyLink(survey), 'btn-small btn-primary'),
-        button('QR 크게 보기', () => openLarge(survey), 'btn-small'), button('QR 그림 저장', () => downloadQr(survey.url, fileName(survey)), 'btn-small'))))
+        button('QR 크게 보기', () => openLarge(survey), 'btn-small'), button('QR 그림 저장', () => downloadQr(survey.url, fileName(survey)), 'btn-small'),
+        status === '응답 받는 중' ? button('메일 보내기', onMail, 'btn-small') : null)))
 }

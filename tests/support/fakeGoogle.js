@@ -46,17 +46,31 @@ const createSheet = () => {
 
 // HR-WEB Apps Script 파일을 가짜 Google 서비스 위에서 실행한다
 // fetch: AI 호출을 대신하는 함수 (url, options) => ({ status, body }). now: 하루 한도 검사용 시각
-export const loadAppsScript = ({ properties = {}, tryLock = () => true, fetch = () => { throw new Error('외부 연결 없음') }, clock = { day: '2026-12-25' }, formError = '' } = {}) => {
+export const loadAppsScript = ({ properties = {}, tryLock = () => true, fetch = () => { throw new Error('외부 연결 없음') }, clock = { day: '2026-12-25' }, formError = '', mail = {} } = {}) => {
   const { forms, FormApp } = createFormApp(formError)
   const sheets = {}
   const props = { ...properties }
   const logs = []
   const cache = new Map()
   let uuid = 0
+  // mail: { quota, error(주소) → 오류 문구 }. 보낸 메일은 mails에 모은다
+  const mails = []
+  const quota = () => (mail.quota ?? 100) - mails.length
   const context = vm.createContext({
     console: { log: (...args) => logs.push(args.join(' ')), error: (...args) => logs.push(args.join(' ')) },
     JSON,
     FormApp,
+    MailApp: {
+      getRemainingDailyQuota: () => {
+        if (mail.denied) throw new Error('Specified permissions are not sufficient to call MailApp.getRemainingDailyQuota')
+        return quota()
+      },
+      sendEmail: (message) => {
+        const error = mail.error?.(message.to)
+        if (error) throw new Error(error)
+        mails.push({ ...message })
+      },
+    },
     ScriptApp: { AuthMode: { FULL: 'FULL' }, requireScopes: () => {} },
     PropertiesService: {
       getScriptProperties: () => ({
@@ -104,9 +118,9 @@ export const loadAppsScript = ({ properties = {}, tryLock = () => true, fetch = 
     },
   })
   const dir = resolve(dirname(fileURLToPath(import.meta.url)), '../../apps-script')
-  for (const file of ['SyncLogic.gs', 'Code.gs', 'Sheet.gs', 'Certificate.gs', 'Survey.gs']) {
+  for (const file of ['SyncLogic.gs', 'Code.gs', 'Sheet.gs', 'Certificate.gs', 'Survey.gs', 'Mail.gs']) {
     vm.runInContext(readFileSync(resolve(dir, file), 'utf-8'), context)
   }
   const post = (body) => JSON.parse(context.doPost({ postData: { contents: JSON.stringify(body) } }).text)
-  return { context, forms, sheets, props, logs, post, cache, clock }
+  return { context, forms, mails, mail, sheets, props, logs, post, cache, clock }
 }

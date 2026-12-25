@@ -47,3 +47,17 @@
 .qr-dialog .qr { display: block; width: min(100%, 66vh); margin: 0 auto; }
 .qr-dialog p { margin: 4px 0 14px; font-size: 1.1rem; }
 @media (max-width: 560px) { .survey-share { grid-template-columns: minmax(0, 1fr); } }
+
+/* 메일 보내기 */
+.survey-mail h3 { margin: 0; font-size: 0.95rem; }
+.survey-mail > p { margin: 8px 0; }
+.mail-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; }
+.mail-targets { max-height: 216px; margin: 0; padding: 0; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; list-style: none; }
+.mail-targets li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 170px); align-items: center; gap: 8px; padding: 5px 10px; border-bottom: 1px solid var(--line); font-size: 0.92rem; }
+.mail-targets li:last-child { border-bottom: 0; }
+.mail-targets select { width: 100%; min-width: 0; padding: 2px 6px; font-size: 0.86rem; }
+.mail-address { overflow: hidden; color: var(--muted); font-size: 0.86rem; text-overflow: ellipsis; white-space: nowrap; }
+.mail-sent { color: var(--ok, #1a7f4b); font-size: 0.86rem; }
+.mail-subject { margin: 8px 0 6px; font-weight: 600; }
+.mail-body { max-height: 200px; margin: 0; padding: 10px; overflow-y: auto; border-radius: 8px; background: #f5f7fb; font: inherit; font-size: 0.86rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 860px) { .mail-layout { grid-template-columns: minmax(0, 1fr); } }

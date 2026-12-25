@@ -185,8 +185,15 @@ export const createSyncEngine = ({
   const surveyResult = (formId) => ask('설문은', 'surveyResult', { formId })
   const setSurveyOpen = (formId, open) => ask('설문은', 'setSurveyOpen', { formId, open })
 
+  // 설문 메일. 서버가 시트의 직원 주소로 보낸다
+  const mailQuota = () => ask('메일 보내기는', 'mailQuota')
+  const sendSurveyMail = (mail) => ask('메일 보내기는', 'sendSurveyMail', mail)
+
   // 다른 탭이 상태를 바꿨을 때(브라우저 storage 이벤트) 부른다
   const refresh = () => notify()
 
-  return { connect, disconnect, syncNow, start, subscribe, getStatus, refresh, resolveConflict, readCertificate, createSurvey, surveyResult, setSurveyOpen }
+  return {
+    connect, disconnect, syncNow, start, subscribe, getStatus, refresh, resolveConflict,
+    readCertificate, createSurvey, surveyResult, setSurveyOpen, mailQuota, sendSurveyMail,
+  }
 }

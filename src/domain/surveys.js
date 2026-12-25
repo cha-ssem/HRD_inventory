@@ -91,15 +91,15 @@ export const addSurvey = (state, id, { courseId, dueDate, title, questions }, fo
   return ok({ ...state, surveys: [...state.surveys, created] }, created)
 }
 
-const change = (state, id, patch, ctx) => {
+export const changeSurvey = (state, id, patch, ctx) => {
   const current = state.surveys.find((s) => s.id === id)
   if (!current) return fail('설문을 찾을 수 없습니다.')
   if (current.cancelled) return fail('이미 취소한 설문입니다.')
   return ok({ ...state, surveys: replaceById(state.surveys, id, { ...patch, updatedAt: ctx.now() }) })
 }
 
-export const setSurveyClosed = (state, id, closed, ctx) => change(state, id, { closed }, ctx)
-export const cancelSurvey = (state, id, ctx) => change(state, id, { closed: true, cancelled: true }, ctx)
+export const setSurveyClosed = (state, id, closed, ctx) => changeSurvey(state, id, { closed }, ctx)
+export const cancelSurvey = (state, id, ctx) => changeSurvey(state, id, { closed: true, cancelled: true }, ctx)
 
 export const surveyStatus = (survey, today) => {
   if (survey.cancelled) return '취소'
