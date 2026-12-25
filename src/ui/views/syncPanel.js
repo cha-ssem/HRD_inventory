@@ -1,15 +1,12 @@
 // 설정 → 구글 시트 연결 (Step 2-1)
 import { exportBackup } from '../../domain/backup.js'
 import { button, field, input, section } from '../components.js'
+import { TABLE_LABELS } from '../conflictText.js'
 import { downloadText, h, readForm } from '../dom.js'
 import { confirmDialog, toast } from '../feedback.js'
 
 const TONE = { ok: 'ok', error: 'warn', choice: 'warn', offline: 'warn', syncing: '' }
 
-const TABLE_LABELS = {
-  employees: '직원', departments: '부서', courses: '교육과정', enrollments: '수강', attendance: '근태', leaves: '휴가',
-  leaveTypes: '휴가 종류', competencies: '역량', cycles: '평가 회차', reviews: '평가', settings: '설정',
-}
 
 // 시트가 받지 않은 기록 (Step 2-2). 보통은 없고, 있으면 관리자에게 알릴 수 있게 이유를 보여 준다.
 const rejectedList = (rejected) => (rejected?.length ? h('div', { class: 'choice' },

@@ -55,5 +55,6 @@ export const barView = (status, nowMs) => {
     return { tone: 'warn', text, action: null }
   }
   if (status.state === 'error') return errorView(status, nowMs)
+  if (status.conflicts?.length) return { tone: 'warn', text: `다른 PC와 겹친 기록 ${status.conflicts.length}건 · 확인해 주세요`, action: 'settings', actionLabel: '확인하기' }
   return syncedView(status, nowMs)
 }

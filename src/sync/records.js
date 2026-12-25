@@ -2,6 +2,7 @@
 // snapshot: { 표 이름: { 번호: 마지막으로 시트와 맞춘 고친 시각 } }. 이것과 다른 기록이 「아직 보내지 않은 변경」이다.
 import { createEmptyState } from '../domain/defaults.js'
 import { stateProblem } from '../domain/stateSchema.js'
+import { sameContent } from './conflicts.js'
 
 export const LIST_TABLES = ['employees', 'departments', 'courses', 'enrollments', 'attendance', 'leaves', 'leaveTypes', 'competencies', 'cycles', 'reviews']
 export const SETTINGS_TABLE = 'settings'
@@ -42,31 +43,40 @@ const upsert = (list, record) => {
   return index < 0 ? [...list, record] : list.map((r, i) => (i === index ? record : r))
 }
 
-const applyRecord = (state, table, record) => {
+export const applyRecord = (state, table, record) => {
   if (table !== SETTINGS_TABLE) return { ...state, [table]: upsert(state[table], record) }
   return { ...state, ranks: record.ranks, settings: { ...state.settings, annualLeaveRule: record.annualLeaveRule, updatedAt: record.updatedAt } }
 }
 
 const localOf = (state, table, id) => (table === SETTINGS_TABLE ? settingsRecord(state) : state[table].find((r) => r.id === id))
 
-// 받을지 정한다: 이 PC에 없거나, 이 PC에서 고치지 않았거나, 시트 쪽이 더 최근에 고쳐졌으면 받는다
-const shouldTake = (local, synced, remote) =>
-  !local || synced === versionOf(local) || versionOf(remote) > versionOf(local)
+// 받은 기록 하나를 어떻게 할지 정한다 (Step 2-3: 고친 시각이 아니라 「마지막으로 맞춘 판」을 기준으로 본다)
+// take: 받는다 · keep: 이 PC 것을 두고 다음에 보낸다 · conflict: 시트 것을 받고 이 PC 것은 겹친 기록으로 보관
+const decide = (local, synced, remote) => {
+  if (!local || synced === versionOf(local)) return 'take'
+  if (synced === versionOf(remote)) return 'keep'
+  return sameContent(local, remote) ? 'take' : 'conflict'
+}
 
 // 시트에서 받은 기록을 합친다. adopt면 이 PC 데이터 대신 시트 데이터를 쓴다(빈 상태에서 시작).
 export const mergeRemote = (state, snapshot, remoteTables, { adopt = false } = {}) => {
   const base = adopt ? createEmptyState() : state
-  const start = { state: base, snapshot, taken: 0 }
+  const start = { state: base, snapshot, taken: 0, conflicts: [] }
   const merged = Object.entries(remoteTables).reduce((acc, [table, records]) => {
     if (table !== SETTINGS_TABLE && !LIST_TABLES.includes(table)) return acc
     return records.reduce((inner, remote) => {
       const local = localOf(inner.state, table, remote.id)
       const synced = (inner.snapshot[table] ?? {})[remote.id]
       const tableSnap = { ...(inner.snapshot[table] ?? {}), [remote.id]: versionOf(remote) }
-      // 이 PC에 같은 시각의 기록이 이미 있으면(방금 보낸 기록 등) 화면은 그대로 두고 맞춘 시각만 남긴다
-      if (!adopt && local && versionOf(local) === versionOf(remote)) return { ...inner, snapshot: { ...inner.snapshot, [table]: tableSnap } }
-      if (!adopt && !shouldTake(local, synced, remote)) return inner
-      return { state: applyRecord(inner.state, table, remote), snapshot: { ...inner.snapshot, [table]: tableSnap }, taken: inner.taken + 1 }
+      // 이 PC에 같은 시각·같은 내용의 기록이 이미 있으면(방금 보낸 기록 등) 화면은 그대로 두고 맞춘 시각만 남긴다.
+      // 시각만 같고 내용이 다르면(두 PC가 같은 순간에 고침) 아래에서 겹침으로 판단한다
+      if (!adopt && local && versionOf(local) === versionOf(remote) && sameContent(local, remote)) return { ...inner, snapshot: { ...inner.snapshot, [table]: tableSnap } }
+      const decision = adopt ? 'take' : decide(local, synced, remote)
+      if (decision === 'keep') return inner
+      const conflicts = decision === 'conflict'
+        ? [...inner.conflicts, { key: `${table}:${remote.id}`, table, id: remote.id, mine: local, theirs: remote }]
+        : inner.conflicts
+      return { state: applyRecord(inner.state, table, remote), snapshot: { ...inner.snapshot, [table]: tableSnap }, taken: inner.taken + 1, conflicts }
     }, acc)
   }, start)
   const problem = merged.taken > 0 || adopt ? stateProblem(merged.state) : ''

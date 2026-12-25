@@ -1,6 +1,8 @@
 // 시트 연결 정보와 진행 상태를 브라우저에 저장한다. 같은 PC의 탭들이 함께 읽는다.
 export const SYNC_KEY = 'hr-web:v1:sync'
 export const SYNC_STATUS_KEY = 'hr-web:v1:sync-status'
+// 겹친 기록 (Step 2-3). 연결을 끊어도 남긴다 (이 PC에서 고친 내용이므로).
+export const SYNC_CONFLICTS_KEY = 'hr-web:v1:sync-conflicts'
 // 맞추는 중에 탭을 닫으면 「맞추는 중」이 남는다. 이보다 오래되면 무시한다.
 const SYNCING_STALE_MS = 2 * 60_000
 
@@ -45,5 +47,10 @@ export const createSyncState = (kv) => {
     remove(kv, SYNC_KEY)
     remove(kv, SYNC_STATUS_KEY)
   }
-  return { saved, save, readStatus, writeStatus, clearAll }
+  const readConflicts = () => {
+    const list = readJson(kv, SYNC_CONFLICTS_KEY)
+    return Array.isArray(list) ? list : []
+  }
+  const writeConflicts = (list) => writeJson(kv, SYNC_CONFLICTS_KEY, list)
+  return { saved, save, readStatus, writeStatus, clearAll, readConflicts, writeConflicts }
 }

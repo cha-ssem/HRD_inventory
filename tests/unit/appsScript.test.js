@@ -109,3 +109,27 @@ describe('전체 바꾸기', () => {
     expect(gs.call('push', { dataVersion: replaced.dataVersion, records: { employees: [emp('2', 't')] } }).accepted).toHaveLength(1)
   })
 })
+
+describe('Step 2-3 마지막으로 본 판(base) 비교', () => {
+  it('보낸 PC가 마지막으로 본 판과 시트의 판이 다르면 덮어쓰지 않는다 (시각이 더 늦어도)', () => {
+    const gs = server()
+    gs.call('push', { records: { employees: [emp('1', 't1')] } })
+    gs.call('push', { records: { employees: [emp('1', 't3', { name: '다른 PC' })] }, bases: { employees: { 1: 't1' } } })
+    const late = gs.call('push', { records: { employees: [emp('1', 't9', { name: '이 PC' })] }, bases: { employees: { 1: 't1' } } })
+    expect(late.accepted).toEqual([])
+    expect(late.stale[0].record.name).toBe('다른 PC')
+  })
+  it('판이 같으면 시각이 더 이르더라도 고친다 (PC 시계가 늦은 경우)', () => {
+    const gs = server()
+    gs.call('push', { records: { employees: [emp('1', 't5')] } })
+    const result = gs.call('push', { records: { employees: [emp('1', 't2', { name: '고침' })] }, bases: { employees: { 1: 't5' } } })
+    expect(result.accepted).toHaveLength(1)
+    expect(gs.call('pull', { since: 0 }).records.employees[0].name).toBe('고침')
+  })
+  it('판이 달라도 내용이 같으면 받는다. 새 기록(판 없음)인데 같은 번호가 이미 있으면 겹침으로 돌려준다', () => {
+    const gs = server()
+    gs.call('push', { records: { employees: [emp('1', 't3')] } })
+    expect(gs.call('push', { records: { employees: [emp('1', 't3')] }, bases: { employees: { 1: 'old' } } }).accepted).toHaveLength(1)
+    expect(gs.call('push', { records: { employees: [emp('1', 't4', { name: 'x' })] }, bases: { employees: {} } }).stale).toHaveLength(1)
+  })
+})

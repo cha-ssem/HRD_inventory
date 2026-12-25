@@ -88,7 +88,7 @@ function handlePull(req, props) {
 }
 
 // 표 하나에 들어온 기록을 한 번에 쓴다: 고친 행은 그 범위만, 새 행은 끝에 이어서
-function pushTable(name, incoming, rev, out) {
+function pushTable(name, incoming, rev, out, bases) {
   var table = readTable(name)
   var byId = {}
   table.rows.forEach(function (row) {
@@ -102,7 +102,7 @@ function pushTable(name, incoming, rev, out) {
       out.rejected.push({ table: name, id: record && record.id, reason: item.reason })
       return
     }
-    var decision = decideWrite(byId[item.id], item)
+    var decision = decideWrite(byId[item.id], item, baseOf(bases, item.id))
     if (decision === 'stale') {
       out.stale.push({ table: name, record: parseData(byId[item.id]) })
       return
@@ -146,7 +146,8 @@ function handlePush(req, props) {
   var out = { accepted: [], stale: [], rejected: [] }
   var written = 0
   TABLES.forEach(function (name) {
-    if (Array.isArray(records[name]) && records[name].length) written += pushTable(name, records[name], rev, out)
+    var bases = req.bases && typeof req.bases === 'object' ? req.bases[name] : undefined
+    if (Array.isArray(records[name]) && records[name].length) written += pushTable(name, records[name], rev, out, bases)
   })
   if (written > 0) props.setProperty('REVISION', String(rev))
   return { ok: true, dataVersion: getDataVersion(props), revision: getRevision(props), accepted: out.accepted, stale: out.stale, rejected: out.rejected }

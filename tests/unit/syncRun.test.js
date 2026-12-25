@@ -76,17 +76,35 @@ describe('연결한 뒤', () => {
     expect(names(a)).toEqual(names(b))
     expect(names(a)).toEqual(expect.arrayContaining(['A에서 추가', 'B에서 추가']))
   })
-  it('같은 기록을 두 PC가 고치면 더 나중에 고친 쪽이 남는다 (알림은 2-3)', async () => {
+  it('같은 기록을 두 PC가 고치면 먼저 올린 쪽이 남고, 뒤에 맞춘 PC에 겹친 기록으로 알린다 (2-3)', async () => {
     const { server, a, b } = await connected()
     const id = a.store.getState().departments[0].id
-    a.store.apply((s, ctx) => renameDepartment(s, id, '먼저 고침', ctx))
-    b.store.apply((s, ctx) => renameDepartment(s, id, '나중에 고침', { ...ctx, now: () => '2099-01-01T00:00:00.000Z' }))
-    await sync(server, a)
-    await sync(server, b)
+    a.store.apply((s, ctx) => renameDepartment(s, id, '먼저 올림', ctx))
+    b.store.apply((s, ctx) => renameDepartment(s, id, '뒤에 올림', { ...ctx, now: () => '2099-01-01T00:00:00.000Z' }))
+    expect((await sync(server, a)).conflicts).toEqual([])
+    const second = await sync(server, b)
+    expect(second.conflicts).toHaveLength(1)
+    expect(second.conflicts[0].mine.name).toBe('뒤에 올림')
     await sync(server, a)
     const nameIn = (pc) => pc.store.getState().departments.find((d) => d.id === id).name
-    expect(nameIn(a)).toBe('나중에 고침')
-    expect(nameIn(b)).toBe('나중에 고침')
+    expect(nameIn(a)).toBe('먼저 올림')
+    expect(nameIn(b)).toBe('먼저 올림')
+  })
+  it('두 PC가 동시에 맞춰서 받기를 지나친 경우에도 시트가 덮어쓰기를 막는다', async () => {
+    const { server, a, b } = await connected()
+    const id = a.store.getState().departments[0].id
+    a.store.apply((s, ctx) => renameDepartment(s, id, 'A', ctx))
+    b.store.apply((s, ctx) => renameDepartment(s, id, 'B', ctx))
+    const realRequest = server.client.request
+    const pullFirst = { request: async (action, payload) => realRequest(action, payload) }
+    // B가 받기를 마친 뒤, 보내기 직전에 A가 먼저 보낸다
+    const bClient = { request: async (action, payload) => {
+      if (action === 'push') await runSync({ client: pullFirst, store: a.store, meta: a.metaBox.meta, saveMeta: a.saveMeta })
+      return realRequest(action, payload)
+    } }
+    const result = await runSync({ client: bClient, store: b.store, meta: b.metaBox.meta, saveMeta: b.saveMeta })
+    expect(result.conflicts.map((c) => c.mine.name)).toEqual(['B'])
+    expect(b.store.getState().departments.find((d) => d.id === id).name).toBe('A')
   })
   it('인터넷이 끊기면 실패를 알리고, 입력은 남아 있다가 다음에 보내진다', async () => {
     const { server, a, b } = await connected()

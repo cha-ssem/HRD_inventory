@@ -54,12 +54,20 @@ function checkIncoming(record) {
   return { ok: true, id: record.id, version: versionOf(record), data: data }
 }
 
-// 같은 번호의 행이 있을 때: 시트 쪽이 더 최근에 고쳐졌으면 덮어쓰지 않는다(stale). 내용이 같으면 쓰지 않는다(same).
-function decideWrite(existing, incoming) {
+// 같은 번호의 행이 있을 때 쓸지 정한다. 내용이 같으면 쓰지 않는다(same).
+// base(보낸 PC가 마지막으로 본 판)가 오면: 시트의 판이 그것과 다르면 다른 PC가 먼저 고친 것이므로 덮어쓰지 않는다(stale). (Step 2-3)
+// base가 없으면(예전 프로그램): 시트 쪽이 더 최근에 고쳐졌을 때만 덮어쓰지 않는다.
+function decideWrite(existing, incoming, base) {
   if (!existing) return 'insert'
-  if (String(existing.updatedAt) > incoming.version) return 'stale'
   if (existing.data === incoming.data) return 'same'
-  return 'update'
+  if (typeof base === 'string') return String(existing.updatedAt) === base ? 'update' : 'stale'
+  return String(existing.updatedAt) > incoming.version ? 'stale' : 'update'
+}
+
+// 표 하나의 base 목록에서 번호 하나의 판. 새 기록은 ''
+function baseOf(bases, id) {
+  if (!bases || typeof bases !== 'object') return undefined
+  return Object.prototype.hasOwnProperty.call(bases, id) ? String(bases[id]) : ''
 }
 
 // 변경 번호(rev)가 since보다 큰 행을 오래된 순으로. 한도를 넘으면 같은 변경 번호 묶음이 끝나는 곳에서 자른다.

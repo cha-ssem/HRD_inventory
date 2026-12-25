@@ -1,7 +1,7 @@
 {
   "name": "hr-web",
   "version": "0.1.0",
-  "description": "인재개발·인사관리 통합관리 웹페이지",
+  "description": "인사관리·개발 통합시스템 웹페이지",
   "private": true,
   "type": "module",
   "scripts": {

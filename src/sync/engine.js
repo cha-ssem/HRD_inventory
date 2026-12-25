@@ -1,13 +1,14 @@
 // 언제 시트와 맞출지 정하고 결과를 상태로 남긴다
 // 입력 3초 뒤 · 1분마다 · 인터넷 재연결 시 · 실패하면 30초~5분 간격으로 다시 (Step 2-1, 2-2)
 import { validateSyncConfig } from './config.js'
+import { addConflicts, removeConflict, useMine } from './conflicts.js'
 import { withSyncLeader } from './leader.js'
 import { changedRecords, countRecords } from './records.js'
 import { isRetryable, retryDelayMs } from './retry.js'
-import { EMPTY_STATUS, SYNC_KEY, SYNC_STATUS_KEY, createSyncState } from './syncState.js'
+import { EMPTY_STATUS, SYNC_CONFLICTS_KEY, SYNC_KEY, SYNC_STATUS_KEY, createSyncState } from './syncState.js'
 import { runSync } from './syncRun.js'
 
-export { SYNC_KEY, SYNC_STATUS_KEY }
+export { SYNC_CONFLICTS_KEY, SYNC_KEY, SYNC_STATUS_KEY }
 const DEBOUNCE_MS = 3000
 const INTERVAL_MS = 60_000
 const OFFLINE_MESSAGE = '인터넷이 끊겨 있습니다. 연결되면 보냅니다.'
@@ -29,7 +30,7 @@ export const createSyncEngine = ({
     const data = db.saved()
     const pending = data?.meta ? countRecords(changedRecords(store.getState(), data.meta.snapshot)) : null
     const status = data?.config ? db.readStatus(nowMs()) : EMPTY_STATUS
-    return { ...status, connected: Boolean(data?.config), url: data?.config?.url ?? '', lastSyncAt: data?.lastSyncAt ?? null, pending }
+    return { ...status, connected: Boolean(data?.config), url: data?.config?.url ?? '', lastSyncAt: data?.lastSyncAt ?? null, pending, conflicts: db.readConflicts() }
   }
   const notify = () => listeners.forEach((listener) => listener(getStatus()))
   const setStatus = (changes) => {
@@ -69,7 +70,8 @@ export const createSyncEngine = ({
     setStatus({ state: 'syncing', message: '시트와 맞추는 중입니다.' })
     const gen = box.gen
     const saveMeta = (meta) => gen === box.gen && db.save({ meta })
-    const result = await runSync({ client: createClient(data.config), store, meta: data.meta, saveMeta, mode })
+    const onConflicts = (found) => db.writeConflicts(addConflicts(db.readConflicts(), found, now()))
+    const result = await runSync({ client: createClient(data.config), store, meta: data.meta, saveMeta, mode, onConflicts })
     settle(result, gen)
     return result
   }
@@ -129,6 +131,7 @@ export const createSyncEngine = ({
     if (!db.saved()?.config) return
     box.gen += 1
     db.save({ meta: null })
+    db.writeConflicts([])
     setStatus({ state: 'idle', message: '이 PC 데이터를 바꿨습니다. 다음에 맞출 때 시트와 다시 맞춥니다.', failures: 0, nextRetryAt: null })
   }
 
@@ -150,8 +153,21 @@ export const createSyncEngine = ({
     return () => listeners.delete(listener)
   }
 
+  // 겹친 기록 처리 (Step 2-3). choice: 'sheet'(시트 내용 그대로 두기) · 'mine'(이 PC 내용으로 바꾸기)
+  const resolveConflict = (key, choice) => {
+    const conflict = db.readConflicts().find((c) => c.key === key)
+    if (!conflict) return { ok: false, error: '이미 처리한 겹친 기록입니다.' }
+    if (choice === 'mine') {
+      const result = store.apply((state, ctx) => useMine(state, conflict, ctx))
+      if (!result.ok) return result
+    }
+    db.writeConflicts(removeConflict(db.readConflicts(), key))
+    notify()
+    return { ok: true }
+  }
+
   // 다른 탭이 상태를 바꿨을 때(브라우저 storage 이벤트) 부른다
   const refresh = () => notify()
 
-  return { connect, disconnect, syncNow, start, subscribe, getStatus, refresh }
+  return { connect, disconnect, syncNow, start, subscribe, getStatus, refresh, resolveConflict }
 }

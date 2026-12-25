@@ -44,3 +44,11 @@ describe('상태 줄', () => {
     expect(barView({ ...old, state: 'offline' }, NOW).tone).toBe('error')
   })
 })
+
+describe('Step 2-3 상태 줄의 겹친 기록', () => {
+  it('겹친 기록이 있으면 확인하러 가게 한다 (오류·끊김 안내가 먼저)', () => {
+    const conflicts = [{ key: 'a' }, { key: 'b' }]
+    expect(barView({ ...base, conflicts }, NOW)).toEqual({ tone: 'warn', text: '다른 PC와 겹친 기록 2건 · 확인해 주세요', action: 'settings', actionLabel: '확인하기' })
+    expect(barView({ ...base, conflicts, state: 'offline' }, NOW).text).toMatch(/^인터넷 끊김/)
+  })
+})

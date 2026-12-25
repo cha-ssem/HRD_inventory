@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import { buildSampleState } from '../../src/data/sampleData.js'
 import { createEmptyState } from '../../src/domain/defaults.js'
-import { addDepartment } from '../../src/domain/organization.js'
-import { SYNC_KEY, SYNC_STATUS_KEY, createSyncEngine } from '../../src/sync/engine.js'
+import { addDepartment, renameDepartment } from '../../src/domain/organization.js'
+import { SYNC_CONFLICTS_KEY, SYNC_KEY, SYNC_STATUS_KEY, createSyncEngine } from '../../src/sync/engine.js'
 import { createPc, createSheetServer, TOKEN } from '../support/twoPcs.js'
 
 const URL = 'https://script.google.com/macros/s/TEST_DEPLOY/exec'
@@ -233,5 +233,119 @@ describe('Step 2-2 다시 보내기와 연결 상태', () => {
     t.pc.store.apply((s, ctx) => addDepartment(s, '부서', ctx))
     await t.engine.connect({ url: URL, token: TOKEN })
     expect(t.engine.getStatus().rejected).toEqual([{ table: 'departments', id: 'x', reason: '기록이 너무 깁니다.' }])
+  })
+})
+
+describe('Step 2-3 겹친 기록', () => {
+  const twoPcs = async () => {
+    const server = createSheetServer()
+    const a = setup(server)
+    const b = setup(server)
+    a.pc.store.replace(buildSampleState('2026-12-24'))
+    await a.engine.connect({ url: URL, token: TOKEN })
+    await b.engine.connect({ url: URL, token: TOKEN })
+    const id = a.pc.store.getState().departments[0].id
+    a.pc.store.apply((s, ctx) => renameDepartment(s, id, '먼저 올림', ctx))
+    b.pc.store.apply((s, ctx) => renameDepartment(s, id, '뒤에 올림', ctx))
+    await a.engine.syncNow()
+    await b.engine.syncNow()
+    const nameIn = (t) => t.pc.store.getState().departments.find((d) => d.id === id).name
+    return { a, b, id, nameIn }
+  }
+
+  it('겹친 기록을 보관하고 상태에 건수를 남긴다', async () => {
+    const { b, id, nameIn } = await twoPcs()
+    expect(nameIn(b)).toBe('먼저 올림')
+    expect(b.engine.getStatus().conflicts).toEqual([expect.objectContaining({ key: `departments:${id}`, at: '2026-12-24T10:00:00.000Z', mine: expect.objectContaining({ name: '뒤에 올림' }) })])
+  })
+  it('[시트 내용 그대로 두기]는 목록에서만 뺀다', async () => {
+    const { b, id, nameIn } = await twoPcs()
+    expect(b.engine.resolveConflict(`departments:${id}`, 'sheet')).toMatchObject({ ok: true })
+    expect(b.engine.getStatus().conflicts).toEqual([])
+    expect(nameIn(b)).toBe('먼저 올림')
+  })
+  it('[이 PC 내용으로 바꾸기]는 다시 저장해서 다른 PC까지 반영한다', async () => {
+    const { a, b, id, nameIn } = await twoPcs()
+    expect(b.engine.resolveConflict(`departments:${id}`, 'mine')).toMatchObject({ ok: true })
+    expect(nameIn(b)).toBe('뒤에 올림')
+    expect(b.engine.getStatus()).toMatchObject({ conflicts: [], pending: 1 })
+    await b.engine.syncNow()
+    await a.engine.syncNow()
+    expect(nameIn(a)).toBe('뒤에 올림')
+    expect(a.engine.getStatus().conflicts).toEqual([])
+  })
+  it('없는 항목을 고르면 알린다. 전체 교체하면 목록을 비운다', async () => {
+    const { b } = await twoPcs()
+    expect(b.engine.resolveConflict('departments:none', 'mine').error).toBe('이미 처리한 겹친 기록입니다.')
+    b.engine.start()
+    b.pc.store.replace(createEmptyState())
+    expect(b.engine.getStatus().conflicts).toEqual([])
+  })
+
+  // 저장 공간이 부족해 겹친 기록만 저장하지 못하는 브라우저
+  const fullKv = () => {
+    const kv = memoryKv()
+    const full = { value: true }
+    const setItem = (k, v) => {
+      if (full.value && k === SYNC_CONFLICTS_KEY) throw new Error('QuotaExceededError')
+      kv.setItem(k, v)
+    }
+    return { kv: { ...kv, setItem }, full }
+  }
+  const nameOf = (t, id) => t.pc.store.getState().departments.find((d) => d.id === id).name
+
+  it('받다가 겹친 기록을 보관하지 못하면 이 PC 내용을 그대로 두고 알린다. 공간이 생기면 이어서 처리한다', async () => {
+    const server = createSheetServer()
+    const { kv, full } = fullKv()
+    const a = setup(server)
+    const b = setup(server, { kv })
+    a.pc.store.replace(buildSampleState('2026-12-24'))
+    await a.engine.connect({ url: URL, token: TOKEN })
+    await b.engine.connect({ url: URL, token: TOKEN })
+    const id = a.pc.store.getState().departments[0].id
+    a.pc.store.apply((s, ctx) => renameDepartment(s, id, '먼저 올림', ctx))
+    b.pc.store.apply((s, ctx) => renameDepartment(s, id, '뒤에 올림', ctx))
+    await a.engine.syncNow()
+
+    expect(await b.engine.syncNow()).toMatchObject({ ok: false, code: 'CONFLICT_NOT_SAVED' })
+    expect(nameOf(b, id)).toBe('뒤에 올림')
+    expect(b.engine.getStatus()).toMatchObject({ state: 'error', pending: 1, conflicts: [] })
+    expect(b.engine.getStatus().message).toMatch(/저장 공간이 부족/)
+
+    full.value = false
+    expect(await b.engine.syncNow()).toMatchObject({ ok: true })
+    expect(nameOf(b, id)).toBe('먼저 올림')
+    expect(b.engine.getStatus().conflicts.map((c) => c.mine.name)).toEqual(['뒤에 올림'])
+  })
+
+  it('보내다가 시트가 돌려보낸 겹친 기록도, 보관하지 못하면 이 PC 내용을 그대로 둔다', async () => {
+    const server = createSheetServer()
+    const { kv } = fullKv()
+    const a = setup(server)
+    const hook = { beforePush: async () => {} }
+    const client = { request: async (action, payload) => {
+      if (action === 'push') await hook.beforePush()
+      return server.client.request(action, payload)
+    } }
+    const b = setup({ client }, { kv })
+    a.pc.store.replace(buildSampleState('2026-12-24'))
+    await a.engine.connect({ url: URL, token: TOKEN })
+    await b.engine.connect({ url: URL, token: TOKEN })
+    const id = a.pc.store.getState().departments[0].id
+    b.pc.store.apply((s, ctx) => renameDepartment(s, id, '뒤에 올림', ctx))
+    // B가 받기를 마친 뒤 보내기 직전에, 다른 PC의 변경이 시트에 먼저 들어간다
+    hook.beforePush = async () => {
+      const original = a.pc.store.getState().departments[0]
+      const { dataVersion } = await server.client.request('ping')
+      const pushed = await server.client.request('push', {
+        dataVersion,
+        records: { departments: [{ ...original, name: '먼저 올림', updatedAt: '2098-01-01T00:00:00.000Z' }] },
+        bases: { departments: { [id]: original.updatedAt } },
+      })
+      expect(pushed.accepted).toHaveLength(1)
+    }
+
+    expect(await b.engine.syncNow()).toMatchObject({ ok: false, code: 'CONFLICT_NOT_SAVED' })
+    expect(nameOf(b, id)).toBe('뒤에 올림')
   })
 })

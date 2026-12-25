@@ -39,12 +39,6 @@ describe('받은 기록 합치기', () => {
     expect(result.state.departments.map((d) => d.name)).toEqual(['제조', 'd2'])
     expect(result.snapshot.departments).toEqual({ d1: 't2', d2: 't2' })
   })
-  it('이 PC에서 고친 뒤 아직 보내지 않은 기록은, 시트 쪽이 더 최근일 때만 받는다', () => {
-    const state = withDepts(dept('d1', 't5', '이 PC'))
-    const snapshot = { departments: { d1: 't1' } }
-    expect(mergeRemote(state, snapshot, { departments: [dept('d1', 't3', '시트')] }).state.departments[0].name).toBe('이 PC')
-    expect(mergeRemote(state, snapshot, { departments: [dept('d1', 't9', '시트')] }).state.departments[0].name).toBe('시트')
-  })
   it('같은 시각의 기록(방금 보낸 기록)은 화면을 바꾸지 않는다', () => {
     const state = withDepts(dept('d1', 't1'))
     const result = mergeRemote(state, {}, { departments: [dept('d1', 't1')] })

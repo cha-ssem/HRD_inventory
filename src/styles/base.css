@@ -26,7 +26,8 @@ a { color: var(--blue); }
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px;
   padding: 10px 24px; background: #1f2b46; color: #fff;
 }
-.brand { color: #fff; font-weight: 700; text-decoration: none; margin-right: 8px; }
+.brand { display: flex; align-items: center; gap: 8px; color: #fff; font-weight: 700; text-decoration: none; margin-right: 8px; white-space: nowrap; }
+.brand-logo { display: block; width: 1.75rem; height: 1.75rem; object-fit: contain; }
 .nav { display: flex; flex-wrap: wrap; gap: 2px; }
 .nav a { color: #c9d3ea; text-decoration: none; padding: 6px 12px; border-radius: 6px; }
 .nav a:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
@@ -149,3 +150,10 @@ td > .inline-form { margin: 0; align-items: center; }
   background: rgba(255, 255, 255, 0.92); color: #1f2b46; text-decoration: none;
 }
 .syncbar-warn .syncbar-action, .syncbar-error .syncbar-action { background: #fff; color: inherit; border: 1px solid currentColor; }
+
+/* 다른 PC와 겹친 기록 (Step 2-3) */
+.conflict { padding: 12px 14px; margin: 12px 0; border: 1px solid var(--warn); border-radius: 8px; background: #fffaf6; }
+.conflict h3 { margin: 0 0 4px; font-size: 1rem; }
+.diff th[scope='row'] { width: 140px; font-weight: 600; color: var(--muted); }
+.diff td.mine { background: var(--warn-soft); }
+.conflict .actions { margin-top: 10px; }

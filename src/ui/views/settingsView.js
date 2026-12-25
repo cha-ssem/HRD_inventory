@@ -11,6 +11,7 @@ import {
 import { downloadText, h, readFileText, readForm } from '../dom.js'
 import { confirmDialog, runAction, toast } from '../feedback.js'
 import { leaveTypesPanel } from './leaveTypesPanel.js'
+import { conflictPanel } from './conflictPanel.js'
 import { syncPanel } from './syncPanel.js'
 
 const inlineForm = (label, name, onSubmit, { buttonLabel = '추가', inputLabel, ...attrs } = {}) => {
@@ -83,6 +84,7 @@ const dataPanel = (store, today) => {
 
 export const renderSettings = ({ store, state, today, sync }) => h('div', {},
   pageHeader('설정', '시트 연결, 부서·직급, 연차 규칙, 백업을 관리합니다.'),
+  conflictPanel(sync, state),
   syncPanel(sync, store, today),
   dataPanel(store, today),
   h('div', { class: 'two-col' }, deptPanel(state, store), rankPanel(state, store)),
