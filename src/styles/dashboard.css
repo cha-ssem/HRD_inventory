@@ -1,4 +1,4 @@
-/* 대시보드, 부서 현황, 직원 상세, 근태·휴가, 교육 이력, 역량 평가: PC(1280×800)에서 스크롤 없이 모두 보이게 촘촘히 놓는다 */
+/* 대시보드, 부서 현황, 직원 관리, 직원 상세, 근태·휴가, 교육 이력, 역량 평가: PC(1280×800)에서 스크롤 없이 모두 보이게 촘촘히 놓는다 */
 .page:has(.compact) { padding-top: 14px; padding-bottom: 16px; }
 .compact .page-head { margin-bottom: 10px; }
 .compact .page-head > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
@@ -39,9 +39,9 @@
 .compact .dept-main th, .compact .dept-main td, .compact .dense th, .compact .dense td { padding-block: 3px; }
 
 /* 직원 상세 */
-.edit-panel > summary { display: none; }
-.edit-panel:not([open]) { display: none; }
-.compact > .edit-panel { margin-bottom: 12px; }
+.fold-panel > summary, .fold-panel:not([open]) { display: none; }
+.compact > .fold-panel { margin-bottom: 12px; }
+.title-count { display: flex; align-items: baseline; gap: 10px; }
 .page-head h1 .badge { vertical-align: middle; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; margin-bottom: 6px; }
 .compact .panel-head h2 { margin: 0; }

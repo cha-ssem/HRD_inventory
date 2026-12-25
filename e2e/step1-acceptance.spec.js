@@ -20,7 +20,7 @@ const csv30 = () => {
 
 const importCsv = async (page) => {
   await page.goto('/#/employees')
-  await page.getByText('CSV로 한꺼번에 등록').click()
+  await page.getByRole('button', { name: 'CSV로 한꺼번에 등록' }).click()
   await page.getByLabel('직원 CSV 파일').setInputFiles({ name: 'employees.csv', mimeType: 'text/csv', buffer: Buffer.from(csv30()) })
   await expect(page.getByText('30명을 등록했습니다.')).toBeVisible()
 }

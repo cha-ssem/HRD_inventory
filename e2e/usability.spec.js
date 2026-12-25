@@ -114,7 +114,7 @@ test('한글을 조합하는 중에는 다시 그리기를 미루고, 끝나면 
   await loadSample(page)
   const other = await context.newPage()
   await page.goto('/#/employees')
-  await page.getByText('직원 등록', { exact: true }).click()
+  await page.getByRole('button', { name: '직원 등록' }).click()
   const name = form(page, '직원 등록').getByLabel('이름')
   await name.fill('기')
   await name.dispatchEvent('compositionstart', { bubbles: true })

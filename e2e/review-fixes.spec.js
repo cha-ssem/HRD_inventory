@@ -48,12 +48,12 @@ test('M1 항목이 틀린 백업 파일은 어디가 틀렸는지 알려 주고 
 test('M3 1MB가 넘는 CSV는 받지 않고, 같은 파일을 다시 골라도 반응한다', async ({ page }) => {
   await loadSample(page)
   await page.goto('/#/employees')
-  await page.getByText('CSV로 한꺼번에 등록').click()
+  await page.getByRole('button', { name: 'CSV로 한꺼번에 등록' }).click()
   const big = Buffer.alloc(1024 * 1024 + 1, 'a')
   await page.getByLabel('직원 CSV 파일').setInputFiles({ name: 'big.csv', mimeType: 'text/csv', buffer: big })
   await expect(page.getByText('CSV 파일은 1MB까지 올릴 수 있습니다. 파일을 나눠 주세요.')).toBeVisible()
   const bad = { name: 'bad.csv', mimeType: 'text/csv', buffer: Buffer.from('잘못된,머리글\n1,2') }
-  await page.getByText('CSV로 한꺼번에 등록').click()
+  await page.getByRole('button', { name: 'CSV로 한꺼번에 등록' }).click()
   await page.getByLabel('직원 CSV 파일').setInputFiles(bad)
   await expect(page.getByText(/첫 줄은/)).toHaveCount(1)
   await page.getByLabel('직원 CSV 파일').setInputFiles(bad)

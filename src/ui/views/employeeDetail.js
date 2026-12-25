@@ -6,10 +6,11 @@ import { annualLeaveBalance } from '../../domain/leave.js'
 import { departmentName } from '../../domain/organization.js'
 import { employeeResults } from '../../domain/reviews.js'
 import {
-  badge, button, field, input, pageHeader, section, statCard, STATUS_TONE,
+  badge, field, input, pageHeader, section, statCard, STATUS_TONE,
 } from '../components.js'
 import { formatNumber, h, readForm } from '../dom.js'
 import { confirmDialog, runAction } from '../feedback.js'
+import { foldPanel } from '../foldPanel.js'
 import { employeeFields } from './employeeForm.js'
 import {
   attendancePanel, leavePanel, reviewPanel, showRecordsOf, trainingPanel,
@@ -47,15 +48,11 @@ const retireForm = (store, emp, today) => {
   return form
 }
 
-// 수정 양식은 접어 두고 제목 옆 [정보 수정]으로 펼친다. details라서 다시 그려져도 펼친 상태와 입력이 남는다 (drafts.js)
 const editPanel = (state, store, emp, today) => {
   const retire = emp.status === '퇴사'
     ? h('p', { class: 'muted' }, '퇴사한 직원입니다.')
     : h('div', { class: 'danger-zone' }, h('p', { class: 'muted' }, '퇴사할 때만 씁니다. 지난 기록은 그대로 남습니다.'), retireForm(store, emp, today))
-  const panel = h('details', { class: 'panel edit-panel', id: 'employee-edit' }, h('summary', {}, '직원 정보 수정'), editForm(state, store, emp), retire)
-  const toggle = button('정보 수정', () => { panel.open = !panel.open }, '', { 'aria-expanded': 'false', 'aria-controls': 'employee-edit' })
-  panel.addEventListener('toggle', () => toggle.setAttribute('aria-expanded', String(panel.open)))
-  return { panel, toggle }
+  return foldPanel({ id: 'employee-edit', label: '정보 수정', title: '직원 정보 수정' }, editForm(state, store, emp), retire)
 }
 
 const summaryCards = (balance, training, latest, today) => {

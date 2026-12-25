@@ -6,6 +6,8 @@ const SCREENS = ['/', '/employees', '/departments', '/attendance', '/attendance?
 
 test('PC에서 긴 표를 내려도 제목 줄이 메뉴 바로 아래에 보인다', async ({ page }) => {
   await loadSample(page)
+  // 직원 목록이 한 줄로 길어지는 너비
+  await page.setViewportSize({ width: 1000, height: 720 })
   for (const path of ['/employees', '/training', '/reports']) {
     await page.goto(`/#${path}`)
     if (path === '/training') await page.getByRole('button', { name: /더 보기/ }).click()
