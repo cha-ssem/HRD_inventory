@@ -24,7 +24,7 @@ const competencyChecks = (state, selected) => {
 // preset: 수료증 화면의 「새 과정으로 등록」에서 넘어온 과정명·시간 (Step 2-4)
 const courseForm = (state, store, course, rerender, preset) => {
   const c = course ?? { category: '직무', method: '사내', targetDeptIds: [], ...preset }
-  const form = h('form', { class: 'form', 'aria-label': course ? '교육과정 수정' : '교육과정 등록' },
+  const form = h('form', { class: 'form', 'aria-label': course ? '교육과정 수정' : '교육과정 등록', 'data-draft': course?.id },
     h('div', { class: 'grid' },
       field('과정명', input('title', { value: c.title ?? '', required: true, maxlength: 60 })),
       field('분류', select('category', COURSE_CATEGORIES, c.category)),

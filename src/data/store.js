@@ -2,7 +2,7 @@ import { createEmptyState } from '../domain/defaults.js'
 import { fail } from '../domain/result.js'
 
 const LOCKED = '저장된 데이터를 읽지 못해 입력을 멈췄습니다. 화면의 안내에 따라 원본을 내려받은 뒤 복구해 주세요.'
-const CONFLICT = '다른 탭(창)에서 데이터가 바뀌어 최신 내용을 다시 불러왔습니다. 방금 입력한 내용은 저장되지 않았으니 다시 입력해 주세요.'
+const CONFLICT = '다른 탭(창)에서 데이터가 바뀌어 최신 내용을 다시 불러왔습니다. 방금 한 작업은 저장되지 않았으니 화면의 내용을 확인하고 다시 해 주세요.'
 
 // 화면이 쓰는 상태 보관소. 규칙 함수(producer)의 결과가 성공일 때만 상태를 바꾸고 저장한다.
 export const createStore = ({ storage, ctx, initial }) => {

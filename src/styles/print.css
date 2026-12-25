@@ -29,12 +29,19 @@
 .doc-memo-print { display: none; }
 .doc-note { margin: 12px 0 0; color: #555; font-size: 0.8rem; }
 
+@media screen and (max-width: 860px) {
+  .doc { padding: 16px 14px; }
+  .doc-head, .doc-cols { grid-template-columns: minmax(0, 1fr); }
+  .doc-table td { white-space: nowrap; }
+}
+
 @page { size: A4; margin: 12mm; }
 @page ledger { size: A4 landscape; margin: 12mm; }
 
 @media print {
   :root, body { background: #fff; }
   .topbar, .toasts, .no-print { display: none !important; }
+  .table-wrap { overflow: visible; }
   .page { max-width: none; margin: 0; padding: 0; }
   .doc { max-width: none; padding: 0; border: 0; border-radius: 0; font-size: 11pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .doc-ledger { page: ledger; }

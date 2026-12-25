@@ -11,7 +11,7 @@ const editing = createViewState({ id: '' })
 
 const competencyForm = (store, comp, rerender) => {
   const c = comp ?? { category: '공통', scaleMax: 5, jobs: [] }
-  const form = h('form', { class: 'form', 'aria-label': comp ? '역량 항목 수정' : '역량 항목 등록' },
+  const form = h('form', { class: 'form', 'aria-label': comp ? '역량 항목 수정' : '역량 항목 등록', 'data-draft': comp?.id },
     h('div', { class: 'grid' },
       field('역량 이름', input('name', { value: c.name ?? '', required: true, maxlength: 30 })),
       field('분류', select('category', COMPETENCY_CATEGORIES, c.category)),

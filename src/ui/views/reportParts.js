@@ -10,11 +10,11 @@ export const docHeader = (title, details) => h('header', { class: 'doc-head' },
     h('tbody', {}, h('tr', {}, ['', '', ''].map(() => h('td', {}))))),
   h('p', { class: 'doc-details' }, details.filter(Boolean).join(' · ')))
 
-export const docTable = (label, headers, rows, empty = '해당 없음') => h('table', { class: 'doc-table', 'aria-label': label },
+export const docTable = (label, headers, rows, empty = '해당 없음') => h('div', { class: 'table-wrap' }, h('table', { class: 'doc-table', 'aria-label': label },
   h('thead', {}, h('tr', {}, headers.map((text) => h('th', {}, text)))),
   h('tbody', {}, rows.length
     ? rows.map((row) => h('tr', {}, row.map((cell) => h('td', { class: typeof cell === 'number' ? 'num' : '' }, cell))))
-    : h('tr', {}, h('td', { colspan: headers.length, class: 'empty' }, empty))))
+    : h('tr', {}, h('td', { colspan: headers.length, class: 'empty' }, empty)))))
 
 export const docStats = (items) => h('dl', { class: 'doc-stats' }, items.map(([key, label, value]) =>
   h('div', {}, h('dt', {}, label), h('dd', { dataset: { stat: key } }, value))))

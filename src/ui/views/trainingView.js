@@ -9,9 +9,11 @@ import {
 } from '../components.js'
 import { formatNumber, h, readForm } from '../dom.js'
 import { confirmDialog, runAction } from '../feedback.js'
+import { recordList, recordListState } from '../recordList.js'
 import { certificatePanel } from './certificateView.js'
 
 const view = createViewState({ year: 0 })
+const search = createViewState(recordListState(50))
 
 // 부서를 바꾸면 다른 입력은 그대로 두고 직원 목록만 거른다. 「모두 선택」은 보이는 직원에게만
 const employeeChecks = (state) => {
@@ -22,7 +24,7 @@ const employeeChecks = (state) => {
   const applyFilter = (deptId) => items.forEach((item) => { item.hidden = Boolean(deptId) && item.dataset.dept !== deptId })
   const toggleAll = (checked) => items.filter((item) => !item.hidden).forEach((item) => { item.querySelector('input').checked = checked })
   const deptFilter = select('dept', [['', '전체 부서'], ...state.departments.filter((d) => d.active).map((d) => [d.id, d.name])], '', {
-    onChange: (event) => applyFilter(event.target.value), 'aria-label': '직원 부서 거르기',
+    onChange: (event) => applyFilter(event.target.value), 'aria-label': '직원 부서 거르기', 'data-notify': '1',
   })
   return h('div', {},
     h('div', { class: 'actions' }, deptFilter, button('모두 선택', () => toggleAll(true), 'btn-small'), button('모두 해제', () => toggleAll(false), 'btn-small')),
@@ -31,7 +33,7 @@ const employeeChecks = (state) => {
 
 const recordForm = (state, store, today) => {
   const courses = state.courses.filter((c) => c.active).map((c) => [c.id, `${c.title} (${c.hours}시간)`])
-  const form = h('form', { class: 'form', 'aria-label': '수강 기록 입력' },
+  const form = h('form', { class: 'form', 'aria-label': '수강 기록 입력', 'data-keep': 'courseId date' },
     h('div', { class: 'grid' },
       field('교육과정', select('courseId', [['', '선택'], ...courses], '', { required: true })),
       field('교육일', input('date', { type: 'date', value: today, required: true })),
@@ -48,22 +50,22 @@ const recordForm = (state, store, today) => {
   return form
 }
 
-const recordsTable = (state, store) => {
+const recordsPanel = (state, store) => {
   const byId = new Map(state.employees.map((e) => [e.id, e]))
-  const rows = state.enrollments.toSorted((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)).slice(0, 50)
   const cancel = async (r) => {
     if (await confirmDialog('이 수강 기록을 취소할까요? 기록은 「취소」로 남습니다.', '기록 취소')) {
       runAction(store, (s, ctx) => cancelEnrollment(s, r.id, ctx), '취소했습니다.')
     }
   }
-  return table([
+  const columns = [
     { label: '교육일', render: (r) => r.date },
     { label: '과정', render: (r) => findCourse(state, r.courseId)?.title ?? '' },
     { label: '직원', render: (r) => h('a', { href: `#/employee?id=${r.employeeId}` }, byId.get(r.employeeId)?.name ?? '') },
     { label: '시간', class: 'num', render: (r) => formatNumber(r.hours) },
     { label: '이수', render: (r) => (r.completed ? '이수' : '미이수') },
     { label: '', render: (r) => (r.cancelled ? badge('취소', 'muted') : button('취소', () => cancel(r), 'btn-small')) },
-  ], rows, '수강 기록이 없습니다.')
+  ]
+  return recordList({ title: '수강 기록', view: search, records: state.enrollments, employees: state.employees, courses: state.courses, columns })
 }
 
 const mandatoryPanel = (state, today, rerender) => {
@@ -86,7 +88,7 @@ const TABS = [['record', '수강 기록'], ['certificate', '수료증으로 기�
 export const renderTraining = ({ store, sync, state, params, today, rerender, navigate }) => {
   const tab = TABS.some(([key]) => key === params.tab) ? params.tab : 'record'
   const content = {
-    record: () => [section('수강 기록 입력', recordForm(state, store, today)), section('최근 기록 (50건)', recordsTable(state, store))],
+    record: () => [section('수강 기록 입력', recordForm(state, store, today)), recordsPanel(state, store)],
     certificate: () => certificatePanel({ store, sync, today }),
     mandatory: () => mandatoryPanel(state, today, rerender),
   }

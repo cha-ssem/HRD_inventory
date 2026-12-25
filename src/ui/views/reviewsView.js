@@ -37,7 +37,7 @@ const scoreForm = (state, store, cycle, emp) => {
       h('td', {}, select(`score-${c.id}`, [['', '-'], ...Array.from({ length: c.scaleMax }, (_, i) => String(i + 1))], prev?.score ?? '', { disabled: locked, 'aria-label': `${c.name} 점수` })),
       h('td', {}, input(`comment-${c.id}`, { value: prev?.comment ?? '', maxlength: 200, disabled: locked, 'aria-label': `${c.name} 의견` })))
   })
-  const form = h('form', { class: 'form', 'aria-label': '역량 점수 입력' },
+  const form = h('form', { class: 'form', 'aria-label': '역량 점수 입력', 'data-draft': `${cycle.id}:${emp.id}` },
     h('div', { class: 'table-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, '역량'), h('th', {}, '점수'), h('th', {}, '의견'))), h('tbody', {}, rows))),
     locked ? h('p', { class: 'muted' }, '확정된 회차라 점수를 바로 고칠 수 없습니다. 고쳐야 하면 아래에서 수정본을 남겨 주세요.') : h('div', { class: 'actions' }, h('button', { type: 'submit', class: 'btn btn-primary' }, '저장')))
   form.addEventListener('submit', (event) => {

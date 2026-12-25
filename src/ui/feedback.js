@@ -1,4 +1,5 @@
 import { h } from './dom.js'
+import { whileSaving } from './drafts.js'
 
 export const toast = (message, kind = 'ok') => {
   const box = document.getElementById('toasts')
@@ -10,7 +11,7 @@ export const toast = (message, kind = 'ok') => {
 
 // 규칙 함수를 실행하고 결과를 안내한다. 성공하면 true
 export const runAction = (store, producer, successMessage) => {
-  const result = store.apply(producer)
+  const result = whileSaving(() => store.apply(producer))
   if (!result.ok) {
     toast(result.error, 'error')
     return false

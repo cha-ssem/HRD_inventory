@@ -9,8 +9,12 @@ import {
 } from '../components.js'
 import { downloadText, formatNumber, h, readForm } from '../dom.js'
 import { confirmDialog, runAction } from '../feedback.js'
+import { recordList, recordListState } from '../recordList.js'
 
+const PAGE_SIZE = 30
 const view = createViewState({ month: '', deptId: '' })
+const attendanceSearch = createViewState(recordListState(PAGE_SIZE))
+const leaveSearch = createViewState(recordListState(PAGE_SIZE))
 
 const TABS = [['attendance', '근태 입력'], ['leave', '휴가 입력'], ['monthly', '월별 현황'], ['balance', '연차 잔여']]
 
@@ -23,7 +27,7 @@ const cancelButton = (store, label, producer) => async () => {
 }
 
 const attendancePanel = (state, store, today) => {
-  const form = h('form', { class: 'form', 'aria-label': '근태 입력' },
+  const form = h('form', { class: 'form', 'aria-label': '근태 입력', 'data-keep': 'date' },
     h('div', { class: 'grid' },
       field('직원', select('employeeId', employeeOptions(state), '', { required: true })),
       field('날짜', input('date', { type: 'date', value: today, required: true })),
@@ -34,21 +38,20 @@ const attendancePanel = (state, store, today) => {
     event.preventDefault()
     runAction(store, (s, ctx) => recordAttendance(s, readForm(form), ctx), '근태를 기록했습니다.')
   })
-  const rows = state.attendance.toSorted((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)).slice(0, 30)
   return [
     section('근태 입력', h('p', { class: 'muted' }, '출근이 기본입니다. 지각·조퇴·결근·출장 등 평소와 다른 날만 기록해도 됩니다.'), form),
-    section('최근 근태 기록 (30건)', table([
+    recordList({ title: '근태 기록', view: attendanceSearch, records: state.attendance, employees: state.employees, columns: [
       { label: '날짜', render: (r) => r.date },
       { label: '직원', render: (r) => nameOf(state, r.employeeId) },
       { label: '구분', render: (r) => r.type },
       { label: '메모', render: (r) => r.note },
       { label: '', render: (r) => (r.cancelled ? badge('취소', 'muted') : button('취소', cancelButton(store, '근태', (s, ctx) => cancelAttendance(s, r.id, ctx)), 'btn-small')) },
-    ], rows)),
+    ] }),
   ]
 }
 
 const leavePanel = (state, store, today) => {
-  const form = h('form', { class: 'form', 'aria-label': '휴가 입력' },
+  const form = h('form', { class: 'form', 'aria-label': '휴가 입력', 'data-keep': 'startDate endDate' },
     h('div', { class: 'grid' },
       field('직원', select('employeeId', employeeOptions(state), '', { required: true })),
       field('종류', select('leaveTypeId', activeLeaveTypes(state).map((t) => [t.id, t.name]), 'annual')),
@@ -61,7 +64,6 @@ const leavePanel = (state, store, today) => {
     runAction(store, (s, ctx) => recordLeave(s, readForm(form), ctx), (r) => `휴가 ${formatNumber(r.days)}일을 기록했습니다.`)
   })
   const todayRows = state.leaves.filter((r) => !r.cancelled && r.startDate <= today && today <= r.endDate)
-  const rows = state.leaves.toSorted((a, b) => b.startDate.localeCompare(a.startDate)).slice(0, 30)
   const leaveColumns = [
     { label: '기간', render: (r) => (r.startDate === r.endDate ? r.startDate : `${r.startDate} ~ ${r.endDate}`) },
     { label: '직원', render: (r) => nameOf(state, r.employeeId) },
@@ -69,11 +71,11 @@ const leavePanel = (state, store, today) => {
     { label: '일수', class: 'num', render: (r) => formatNumber(r.days) },
   ]
   return [
-    section('휴가 입력', h('p', { class: 'muted' }, '주말은 일수에서 빠집니다. 공휴일은 Step 1에서 빼지 않으니 기간을 나눠 입력해 주세요.'), form),
+    section('휴가 입력', h('p', { class: 'muted' }, '주말은 일수에서 빠집니다. 공휴일은 자동으로 빠지지 않으니, 끼어 있으면 기간을 나눠 입력해 주세요.'), form),
     section(`오늘 휴가 (${todayRows.length}명)`, table(leaveColumns, todayRows, '오늘 휴가인 직원이 없습니다.')),
-    section('최근 휴가 기록 (30건)', table([...leaveColumns,
+    recordList({ title: '휴가 기록', view: leaveSearch, records: state.leaves, employees: state.employees, columns: [...leaveColumns,
       { label: '', render: (r) => (r.cancelled ? badge('취소', 'muted') : button('취소', cancelButton(store, '휴가', (s, ctx) => cancelLeave(s, r.id, ctx)), 'btn-small')) },
-    ], rows)),
+    ] }),
   ]
 }
 

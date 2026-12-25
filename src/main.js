@@ -8,6 +8,7 @@ import { todayISO } from './domain/dates.js'
 import { clear, h } from './ui/dom.js'
 import { createSyncClient } from './sync/client.js'
 import { SYNC_CONFLICTS_KEY, SYNC_KEY, SYNC_STATUS_KEY, createSyncEngine } from './sync/engine.js'
+import { captureDrafts, isSaving, rememberBases, restoreDrafts } from './ui/drafts.js'
 import { toast } from './ui/feedback.js'
 import { renderSyncBar } from './ui/syncBar.js'
 import { renderAttendance } from './ui/views/attendanceView.js'
@@ -95,20 +96,43 @@ const render = () => {
     }
   })()
   clear(app).append(view)
+  rememberBases(app)
 }
+
+// 데이터가 바뀌어 다시 그릴 때: 보던 화면 그대로이므로 입력 중인 내용을 지킨다. 전체 교체(백업·초기화)는 새로 시작한다
+const composing = { active: false, waiting: null }
+const renderKeepingDrafts = (kind) => {
+  if (kind === 'replace') return render()
+  // 한글을 조합하는 중에 칸을 바꾸면 글자가 깨지므로 조합이 끝난 뒤 그린다. 내가 저장한 것은 바로 그린다
+  if (composing.active && !isSaving()) {
+    composing.waiting = kind
+    return undefined
+  }
+  const kept = captureDrafts(app, kind)
+  render()
+  if (restoreDrafts(app, kept)) toast('고치던 칸의 저장된 값이 다른 곳에서 바뀌었습니다. 입력하던 내용은 그대로 두었으니 확인하고 저장해 주세요.', 'error')
+  return undefined
+}
+app.addEventListener('compositionstart', () => { composing.active = true })
+app.addEventListener('compositionend', () => {
+  composing.active = false
+  const kind = composing.waiting
+  composing.waiting = null
+  if (kind) setTimeout(() => renderKeepingDrafts(kind))
+})
 
 // 화면 위 연결 상태 줄 (Step 2-2). 입력해서 보낼 건수가 바뀔 때, 상태가 바뀔 때, 「N분 전」을 고치려고 30초마다 다시 그린다.
 const renderBar = () => renderSyncBar(syncbar, sync)
-store.subscribe(render)
+store.subscribe((_, kind) => renderKeepingDrafts(kind))
 store.subscribe(renderBar)
-// 시트 연결 상태가 바뀌면 상태 줄과 설정 화면만 다시 그린다 (다른 화면의 입력 중인 내용을 지우지 않도록)
+// 시트 연결 상태가 바뀌면 상태 줄과 설정 화면만 다시 그린다
 // 겹친 기록이 새로 생기면 어느 화면에 있든 알린다 (Step 2-3)
 const seen = { conflicts: sync.getStatus().conflicts.length }
 sync.subscribe((status) => {
   if (status.conflicts.length > seen.conflicts) toast(`다른 PC에서 먼저 고친 기록과 겹친 것이 ${status.conflicts.length - seen.conflicts}건 있습니다. 설정에서 확인해 주세요.`, 'error')
   seen.conflicts = status.conflicts.length
   renderBar()
-  if (parseHash().path === '/settings') render()
+  if (parseHash().path === '/settings') renderKeepingDrafts('sync')
 })
 window.setInterval(renderBar, 30_000)
 

@@ -71,9 +71,9 @@ input[type='checkbox'] { width: 16px; height: 16px; }
 .tab { font: inherit; padding: 8px 16px; border: 0; background: none; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; }
 .tab.active { color: var(--blue); border-bottom-color: var(--blue); font-weight: 700; }
 
-.table-wrap { width: 100%; }
+.table-wrap { width: 100%; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 0.93rem; table-layout: auto; }
-th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; word-break: keep-all; }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; word-break: keep-all; }
 th { color: var(--muted); font-weight: 600; background: #fafbfc; }
 td.num, th.num { text-align: right; white-space: nowrap; }
 td.empty { text-align: center; color: var(--muted); padding: 20px; }
@@ -98,9 +98,16 @@ td.empty { text-align: center; color: var(--muted); padding: 20px; }
 
 @media (max-width: 860px) {
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .two-col { grid-template-columns: 1fr; }
+  .two-col { grid-template-columns: minmax(0, 1fr); }
   .page { padding: 16px 12px 40px; }
+  /* 휴대폰: 글자를 한 자씩 꺾지 않고, 넓은 표는 표만 옆으로 민다 */
+  th, td.short, .table-wrap .btn { white-space: nowrap; }
+  td.long { min-width: 180px; }
+  .tabs { overflow-x: auto; }
+  .tab { flex: none; padding: 8px 10px; }
 }
+
+.more { justify-content: center; margin-top: 12px; }
 
 /* 입력칸이 들어간 표 줄은 글자와 버튼을 가운데에 맞춘다 */
 tr:has(.inline-form) > td { vertical-align: middle; }
@@ -113,7 +120,7 @@ td > .inline-form { margin: 0; align-items: center; }
 /* 시트 연결 */
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 12px; }
 .facts dt { color: var(--muted); }
-.facts dd { margin: 0; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
 .status-ok { color: var(--ok); }
 .status-warn { color: var(--warn); }
 .choice { padding: 12px; margin-bottom: 12px; border: 1px solid var(--warn); border-radius: 8px; background: var(--warn-soft); }

@@ -60,7 +60,11 @@ const replaceAll = async (store, message, next, done) => {
   toast(saved ? done : '브라우저에 저장하지 못했습니다.', saved ? 'ok' : 'error')
 }
 
-const dataPanel = (store, today) => {
+const savedWhere = (connected) => (connected
+  ? '데이터는 이 PC와 연결한 구글 시트에 함께 저장됩니다. 만일에 대비해 정기적으로 백업 파일을 내려받아 두세요.'
+  : '데이터는 이 PC의 브라우저에만 저장됩니다. 브라우저 기록을 지우면 사라질 수 있으니 정기적으로 백업 파일을 내려받아 두세요.')
+
+const dataPanel = (store, today, connected) => {
   const fileInput = h('input', { type: 'file', accept: '.json,application/json', 'aria-label': '백업 파일 불러오기' })
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0]
@@ -74,7 +78,7 @@ const dataPanel = (store, today) => {
   })
   const backup = () => downloadText(`인사관리_백업_${today}.json`, exportBackup(store.getState()), 'application/json')
   return section('데이터',
-    h('p', { class: 'muted' }, 'Step 1은 데이터를 이 PC의 브라우저에만 저장합니다. 정기적으로 백업 파일을 내려받아 두세요.'),
+    h('p', { class: 'muted' }, savedWhere(connected)),
     h('div', { class: 'actions wrap' },
       button('백업 내려받기', backup, 'btn-primary'),
       h('label', { class: 'btn file-btn' }, '백업 불러오기', fileInput),
@@ -86,7 +90,7 @@ export const renderSettings = ({ store, state, today, sync }) => h('div', {},
   pageHeader('설정', '시트 연결, 부서·직급, 연차 규칙, 백업을 관리합니다.'),
   conflictPanel(sync, state),
   syncPanel(sync, store, today),
-  dataPanel(store, today),
+  dataPanel(store, today, Boolean(sync?.getStatus().connected)),
   h('div', { class: 'two-col' }, deptPanel(state, store), rankPanel(state, store)),
   rulePanel(state, store),
   leaveTypesPanel(state, store))

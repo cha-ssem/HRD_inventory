@@ -22,6 +22,18 @@ export const select = (name, options, value = '', attrs = {}) =>
       return h('option', { value: optValue, selected: String(optValue) === String(value) }, optLabel)
     }))
 
+// 날짜·사번처럼 짧은 글은 휴대폰에서도 한 줄로, 긴 글은 읽을 만한 너비로 보여 준다
+const SHORT_TEXT = 25
+const cellClass = (col, content) => {
+  if (typeof content !== 'string' || !content) return col.class ?? ''
+  return `${col.class ?? ''} ${content.length <= SHORT_TEXT ? 'short' : 'long'}`.trim()
+}
+
+const cell = (col, row) => {
+  const content = col.render(row)
+  return h('td', { class: cellClass(col, content) }, content)
+}
+
 export const table = (columns, rows, emptyMessage = '기록이 없습니다.') =>
   h('div', { class: 'table-wrap' },
     h('table', {},
@@ -29,7 +41,7 @@ export const table = (columns, rows, emptyMessage = '기록이 없습니다.') =
       h('tbody', {},
         rows.length === 0
           ? h('tr', {}, h('td', { colspan: columns.length, class: 'empty' }, emptyMessage))
-          : rows.map((row) => h('tr', { class: row._class ?? '' }, columns.map((col) => h('td', { class: col.class ?? '' }, col.render(row))))))))
+          : rows.map((row) => h('tr', { class: row._class ?? '' }, columns.map((col) => cell(col, row)))))))
 
 export const badge = (text, tone = '') => h('span', { class: `badge ${tone}` }, text)
 

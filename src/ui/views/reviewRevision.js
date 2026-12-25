@@ -11,7 +11,7 @@ export const revisionForm = (state, store, cycle, emp) => {
     .filter(({ comp }) => comp)
   if (scored.length === 0) return h('p', { class: 'muted' }, '이 회차에 이 직원의 점수가 없어 수정본을 남길 수 없습니다.')
   const maxScale = Math.max(...scored.map(({ comp }) => comp.scaleMax))
-  const form = h('form', { class: 'form revision', 'aria-label': '확정 후 수정본' },
+  const form = h('form', { class: 'form revision', 'aria-label': '확정 후 수정본', 'data-draft': `${cycle.id}:${emp.id}` },
     h('h3', {}, '확정 후 수정본 남기기'),
     h('p', { class: 'muted' }, '원래 점수는 지우지 않고 이전 버전으로 남습니다. 수정 사유는 꼭 적어 주세요.'),
     h('div', { class: 'grid' },
