@@ -125,9 +125,9 @@ button.stat { font: inherit; text-align: left; cursor: pointer; }
   .status-table .group-row + tr th { width: 5%; }
   .status-table .group-row + tr th:nth-child(1) { width: 9%; }
   .status-table .group-row + tr th:nth-child(2) { width: 11%; }
-  .status-table .group-row + tr th:nth-child(n + 9) { width: 6%; }
-  .status-table .group-row + tr th:nth-child(11) { width: 9%; }
-  .status-table .group-row + tr th:nth-child(12) { width: 29%; }
+  .status-table .group-row + tr th:nth-child(n + 9) { width: 5%; }
+  .status-table .group-row + tr th:nth-child(11) { width: 9.5%; }
+  .status-table .group-row + tr th:nth-child(12) { width: 30.5%; }
 }
 @media screen and (min-width: 861px) {
   .grouped-table .group-row > * { position: sticky; top: var(--topbar-height, 0px); z-index: 1; box-shadow: none; }
@@ -185,12 +185,19 @@ button.stat { font: inherit; text-align: left; cursor: pointer; }
 .compact .course-edit { margin-bottom: 12px; }
 .course-name { min-width: 170px; }
 .compact .course-form .two-col { margin: 0; }
-.compact .course-list :is(th, td) { padding-inline: 8px; }
+.compact .course-list :is(th, td) { padding-inline: 6px; }
 .compact .course-list td { padding-block: 2.5px; line-height: 1.35; vertical-align: middle; }
 .compact .course-list { margin-bottom: 0; }
 .course-list :is(.btn, td.num, .course-dates, .nowrap) { white-space: nowrap; }
+@media (min-width: 861px) and (max-width: 1099px) {
+  /* 좁은 창에서는 교육 기간을 두 줄로 */
+  .course-list .course-dates { white-space: normal; }
+}
 /* 오른쪽에 붙은 이수 인원과 떨어뜨린다 */
 .compact .course-list .course-target { padding-left: 24px; }
+@media (min-width: 861px) and (max-width: 1099px) {
+  .compact .course-list .course-target { padding-left: 14px; }
+}
 .course-period { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; align-content: start; }
 .course-period input { width: 100%; min-width: 0; padding-inline: 8px; }
 .course-period p { grid-column: 1 / -1; margin: 0; font-size: 0.88rem; }
