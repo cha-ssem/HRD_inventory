@@ -1,5 +1,5 @@
 // 보고서 (Step 5): 법정 의무교육 대장, 월간 인사 보고서
-import { addDays, monthOf, yearOf } from '../../domain/dates.js'
+import { monthOf, recentMonths, yearOf } from '../../domain/dates.js'
 import { mandatoryStatus } from '../../domain/mandatory.js'
 import { ledgerCsv, mandatoryLedger } from '../../domain/mandatoryLedger.js'
 import { monthlyReport, monthlyReportCsv } from '../../domain/monthlyReport.js'
@@ -85,16 +85,12 @@ const monthlyDoc = (state, r, today) => {
     h('p', { class: 'doc-note' }, '부서와 직급은 작성일 기준입니다. 기록을 나중에 고치면 숫자가 달라질 수 있습니다.'))
 }
 
-// 이번 달부터 지난 달 순으로
-const recentMonths = (today) => Array.from({ length: MONTHS_BACK }).reduce(
-  (list) => [...list, monthOf(addDays(`${list.at(-1)}-01`, -1))], [monthOf(today)])
-
 const monthlyPanel = ({ state, today, rerender }) => {
   const month = view.get().month || monthOf(today)
   const options = { month, today }
   return [
     h('div', { class: 'filters no-print' },
-      field('연월', select('month', recentMonths(today), month, { onChange: (event) => { view.set({ month: event.target.value, memo: '' }); rerender() } })),
+      field('연월', select('month', recentMonths(today, MONTHS_BACK + 1), month, { onChange: (event) => { view.set({ month: event.target.value, memo: '' }); rerender() } })),
       docActions(`월간_인사_보고서_${month}`, () => monthlyReportCsv(state, options))),
     monthlyDoc(state, monthlyReport(state, options), today),
   ]

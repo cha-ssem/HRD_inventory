@@ -61,3 +61,7 @@ export const rangesOverlap = ([aStart, aEnd], [bStart, bEnd]) => aStart <= bEnd 
 export const yearOf = (iso) => Number(iso.slice(0, 4))
 
 export const monthOf = (iso) => iso.slice(0, 7)
+
+// 이번 달부터 지난 달 순으로 count개
+export const recentMonths = (today, count) => Array.from({ length: count - 1 }).reduce(
+  (list) => [...list, monthOf(addDays(`${list.at(-1)}-01`, -1))], [monthOf(today)])

@@ -15,6 +15,7 @@ import { renderDashboard } from './ui/views/dashboardView.js'
 import { renderEmployeeDetail } from './ui/views/employeeDetail.js'
 import { renderEmployees } from './ui/views/employeesView.js'
 import { renderError, renderRecovery } from './ui/views/recoveryView.js'
+import { renderDepartments } from './ui/views/departmentsView.js'
 import { renderReports } from './ui/views/reportsView.js'
 import { renderReviews } from './ui/views/reviewsView.js'
 import { renderSettings } from './ui/views/settingsView.js'
@@ -23,6 +24,7 @@ import { renderTraining } from './ui/views/trainingView.js'
 const MENU = [
   ['/', '대시보드'],
   ['/employees', '직원 관리'],
+  ['/departments', '부서 현황'],
   ['/courses', '교육과정'],
   ['/training', '교육 이력'],
   ['/attendance', '근태·휴가'],
@@ -35,6 +37,7 @@ const ROUTES = {
   '/': renderDashboard,
   '/employees': renderEmployees,
   '/employee': renderEmployeeDetail,
+  '/departments': renderDepartments,
   '/courses': renderCourses,
   '/training': renderTraining,
   '/attendance': renderAttendance,

@@ -23,7 +23,7 @@ export const renderDashboard = ({ state, today }) => {
       statCard(`${stats.year}년 의무교육 미이수`, `${stats.mandatoryIncomplete}명`, '#/training?tab=mandatory', stats.mandatoryIncomplete ? 'warn' : '')),
     section(`부서별 인원과 ${stats.year}년 교육 시간`,
       table([
-        { label: '부서', render: (r) => h('a', { href: `#/employees?dept=${r.dept.id}` }, r.dept.name) },
+        { label: '부서', render: (r) => h('a', { href: `#/departments?id=${r.dept.id}` }, r.dept.name) },
         { label: '재직 인원', class: 'num', render: (r) => `${r.headcount}명` },
         { label: '교육 시간 (이수)', class: 'num', render: (r) => `${formatNumber(r.hours)}시간` },
         { label: '1인당', class: 'num', render: (r) => `${formatNumber(r.perPerson)}시간` },
