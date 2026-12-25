@@ -4,16 +4,16 @@ import { createEmptyState } from '../domain/defaults.js'
 import { stateProblem } from '../domain/stateSchema.js'
 import { sameContent } from './conflicts.js'
 
-export const LIST_TABLES = ['employees', 'departments', 'courses', 'enrollments', 'attendance', 'leaves', 'leaveTypes', 'competencies', 'cycles', 'reviews']
+export const LIST_TABLES = ['employees', 'departments', 'courses', 'enrollments', 'attendance', 'leaves', 'leaveTypes', 'competencies', 'cycles', 'reviews', 'issuances']
 export const SETTINGS_TABLE = 'settings'
 export const SETTINGS_ID = 'settings'
 const DATA_TABLES = LIST_TABLES.filter((t) => t !== 'leaveTypes')
 
 export const versionOf = (record) => String(record?.updatedAt ?? record?.createdAt ?? '')
 
-// 직급 목록과 연차 규칙은 설정 기록 하나로 주고받는다
+// 직급 목록, 연차 규칙, 회사 정보는 설정 기록 하나로 주고받는다
 const settingsRecord = (state) => ({
-  id: SETTINGS_ID, ranks: state.ranks, annualLeaveRule: state.settings.annualLeaveRule, updatedAt: state.settings.updatedAt ?? '',
+  id: SETTINGS_ID, ranks: state.ranks, annualLeaveRule: state.settings.annualLeaveRule, ...(state.settings.company ? { company: state.settings.company } : {}), updatedAt: state.settings.updatedAt ?? '',
 })
 
 export const toTables = (state) => ({
@@ -45,7 +45,9 @@ const upsert = (list, record) => {
 
 export const applyRecord = (state, table, record) => {
   if (table !== SETTINGS_TABLE) return { ...state, [table]: upsert(state[table], record) }
-  return { ...state, ranks: record.ranks, settings: { ...state.settings, annualLeaveRule: record.annualLeaveRule, updatedAt: record.updatedAt } }
+  // 회사 정보를 모르는 예전 화면이 보낸 설정에는 company가 없다. 그때는 이 PC 것을 지우지 않는다
+  const company = record.company ? { company: record.company } : {}
+  return { ...state, ranks: record.ranks, settings: { ...state.settings, annualLeaveRule: record.annualLeaveRule, ...company, updatedAt: record.updatedAt } }
 }
 
 const localOf = (state, table, id) => (table === SETTINGS_TABLE ? settingsRecord(state) : state[table].find((r) => r.id === id))

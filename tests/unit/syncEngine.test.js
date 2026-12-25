@@ -234,6 +234,15 @@ describe('Step 2-2 다시 보내기와 연결 상태', () => {
     await t.engine.connect({ url: URL, token: TOKEN })
     expect(t.engine.getStatus().rejected).toEqual([{ table: 'departments', id: 'x', reason: '기록이 너무 깁니다.' }])
   })
+  it('시트가 받지 않은 기록만 남으면 몇 초마다 다시 보내지 않는다', async () => {
+    const server = createSheetServer()
+    server.gs.context.TABLES = server.gs.context.TABLES.filter((name) => name !== 'issuances')
+    const t = setup(server)
+    t.pc.store.replace(buildSampleState('2026-12-24'))
+    await t.engine.connect({ url: URL, token: TOKEN })
+    expect(t.engine.getStatus()).toMatchObject({ state: 'ok', pending: 3 })
+    expect(t.timers.box.timeouts).toHaveLength(0)
+  })
 })
 
 describe('Step 2-3 겹친 기록', () => {

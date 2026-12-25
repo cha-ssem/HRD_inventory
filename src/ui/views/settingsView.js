@@ -10,6 +10,7 @@ import {
 } from '../components.js'
 import { downloadText, h, readFileText, readForm } from '../dom.js'
 import { confirmDialog, runAction, toast } from '../feedback.js'
+import { companyPanel } from './companyPanel.js'
 import { leaveTypesPanel } from './leaveTypesPanel.js'
 import { conflictPanel } from './conflictPanel.js'
 import { syncPanel } from './syncPanel.js'
@@ -89,7 +90,7 @@ const dataPanel = (store, today, connected) => {
 }
 
 const tabItems = (conflicts) => [
-  ['data', conflicts ? `시트·데이터 (겹침 ${conflicts}건)` : '시트·데이터'], ['org', '부서·직급'], ['leave', '휴가 규칙'],
+  ['data', conflicts ? `시트·데이터 (겹침 ${conflicts}건)` : '시트·데이터'], ['org', '회사·부서·직급'], ['leave', '휴가 규칙'],
 ]
 
 export const renderSettings = ({ store, state, params, today, sync, navigate }) => {
@@ -98,7 +99,7 @@ export const renderSettings = ({ store, state, params, today, sync, navigate }) 
   const tab = items.some(([key]) => key === params.tab) ? params.tab : 'data'
   const panels = {
     data: () => [conflictPanel(sync, state), h('div', { class: 'two-col settings-data' }, syncPanel(sync, store, today), dataPanel(store, today, Boolean(status?.connected)))],
-    org: () => h('div', { class: 'two-col settings-org' }, deptPanel(state, store), rankPanel(state, store)),
+    org: () => h('div', { class: 'two-col settings-org' }, deptPanel(state, store), h('div', { class: 'settings-stack' }, companyPanel(state, store), rankPanel(state, store))),
     leave: () => h('div', { class: 'two-col settings-leave' }, rulePanel(state, store), leaveTypesPanel(state, store)),
   }
   return h('div', { class: 'compact' },

@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test'
 import { loadSample } from './helpers.js'
 
-const SCREENS = ['/', '/employees', '/departments', '/attendance?tab=attendance', '/attendance?tab=leave', '/attendance?tab=monthly', '/courses', '/training', '/training?tab=mandatory', '/reviews', '/reviews?tab=needs', '/reviews?tab=setup', '/reports', '/reports?tab=monthly', '/reports?tab=tenure', '/settings', '/settings?tab=org', '/settings?tab=leave']
+const SCREENS = ['/', '/employees', '/departments', '/attendance?tab=attendance', '/attendance?tab=leave', '/attendance?tab=monthly', '/issue', '/issue?tab=ledger', '/courses', '/training', '/training?tab=mandatory', '/reviews', '/reviews?tab=needs', '/reviews?tab=setup', '/reports', '/reports?tab=monthly', '/reports?tab=tenure', '/settings', '/settings?tab=org', '/settings?tab=leave']
 
 test('PC에서 긴 표를 내려도 제목 줄이 메뉴 바로 아래에 보인다', async ({ page }) => {
   await loadSample(page)

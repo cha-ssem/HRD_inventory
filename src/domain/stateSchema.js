@@ -12,6 +12,13 @@ const list = (v) => Array.isArray(v)
 const listIfAny = (v) => v === undefined || Array.isArray(v)
 const dateIfAny = (v) => v === undefined || v === '' || isValidDate(v)
 
+const texts = (keys) => (v) => Boolean(v) && typeof v === 'object' && keys.every((key) => anyText(v[key]))
+const company = texts(['name', 'ceo', 'address', 'phone'])
+const issued = (v) => Boolean(v) && text(v.name) && date(v.hireDate) && dateIfAny(v.leaveDate) && company(v.company)
+
+// 나중에 생겨서 예전 데이터에는 없을 수 있는 목록
+const NEW_LISTS = ['issuances']
+
 // [목록 키, 이름, [필드, 이름, 검사]...]
 const LISTS = [
   ['departments', '부서', [['id', '번호', text], ['name', '이름', text], ['active', '사용 여부', bool]]],
@@ -24,9 +31,10 @@ const LISTS = [
   ['competencies', '역량 항목', [['id', '번호', text], ['name', '이름', text], ['scaleMax', '척도', num], ['jobs', '대상 직무', list]]],
   ['cycles', '평가 회차', [['id', '번호', text], ['name', '이름', text], ['status', '상태', text]]],
   ['reviews', '평가 점수', [['id', '번호', text], ['cycleId', '회차', text], ['employeeId', '직원', text], ['competencyId', '역량', text], ['score', '점수', num]]],
+  ['issuances', '증명서', [['id', '번호', text], ['number', '발급 번호', text], ['type', '종류', text], ['employeeId', '직원', text], ['issuedOn', '발급일', date], ['content', '내용', issued]]],
 ]
 
-const PARTICLE = { 번호: '가', 시간: '이', 일수: '가', 점수: '가', 척도: '가', 이름: '이', 상태: '가', 회차: '가', 역량: '이', 과정: '이', 직원: '이', 구분: '이', 종류: '가', 단위: '가', 부서: '가', 직급: '이', 사번: '이', 과정명: '이', 교육일: '이', 날짜: '가', 입사일: '이', 시작일: '이', 종료일: '이', '사용 여부': '가', '대상 부서': '가', '대상 직무': '가' }
+const PARTICLE = { 번호: '가', 시간: '이', 일수: '가', 점수: '가', 척도: '가', 이름: '이', 상태: '가', 회차: '가', 역량: '이', 과정: '이', 직원: '이', 구분: '이', 종류: '가', 단위: '가', 부서: '가', 직급: '이', 사번: '이', 과정명: '이', 교육일: '이', 날짜: '가', 입사일: '이', 시작일: '이', 종료일: '이', '사용 여부': '가', '발급 번호': '가', '대상 부서': '가', '대상 직무': '가' }
 
 const itemProblem = (item, fields) => {
   if (!item || typeof item !== 'object') return '항목 형식이 아닙니다.'
@@ -35,6 +43,7 @@ const itemProblem = (item, fields) => {
 }
 
 const listProblem = (state, [key, label, fields]) => {
+  if (state[key] === undefined && NEW_LISTS.includes(key)) return ''
   if (!Array.isArray(state[key])) return `${label} 목록이 없습니다.`
   const index = state[key].findIndex((item) => itemProblem(item, fields))
   return index < 0 ? '' : `${label} ${index + 1}번째 항목: ${itemProblem(state[key][index], fields)}`
@@ -52,5 +61,6 @@ export const stateProblem = (state) => {
   if (state.version !== STATE_VERSION) return '데이터 형식 번호(version)가 다릅니다.'
   const rule = state.settings?.annualLeaveRule
   if (!rule || typeof rule !== 'object') return '연차 규칙 설정이 없습니다.'
+  if (state.settings.company !== undefined && !company(state.settings.company)) return '회사 정보 형식이 다릅니다.'
   return rankProblem(state) || LISTS.map((spec) => listProblem(state, spec)).find(Boolean) || ''
 }

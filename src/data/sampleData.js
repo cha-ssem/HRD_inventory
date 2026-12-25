@@ -2,6 +2,8 @@ import { recordAttendance } from '../domain/attendance.js'
 import { addCourse, updateCourse } from '../domain/courses.js'
 import { addDays, addYears, mondayOf, weekdaysBetween, yearOf } from '../domain/dates.js'
 import { createEmptyState } from '../domain/defaults.js'
+import { updateCompany } from '../domain/company.js'
+import { cancelIssuance, createIssuance } from '../domain/issuances.js'
 import { addEmployee, retireEmployee, updateEmployee } from '../domain/employees.js'
 import { recordEnrollments } from '../domain/enrollments.js'
 import { recordLeave } from '../domain/leave.js'
@@ -157,6 +159,19 @@ const scheduleCourses = (state, today, ctx) => state.courses.reduce((s, course) 
   return must(updateCourse(s, course.id, { ...course, startDate: addDays(base, period.start), endDate: addDays(base, period.end) }, ctx))
 }, state)
 
+// [직원 순번, 증명서, 넣을 항목, 용도, 제출처]. 순번 12는 퇴사한 직원이다
+const SAMPLE_ISSUES = [
+  [0, '재직증명서', ['dept', 'rank'], '금융기관 제출용', '가상은행'],
+  [12, '경력증명서', ['dept', 'rank', 'job'], '이직 회사 제출용', ''],
+  [3, '재직증명서', ['dept', 'rank'], '관공서 제출용', ''],
+]
+const buildIssuances = (state, today, ctx) => {
+  const company = { name: '가상제조 주식회사(예시)', ceo: '홍길동', address: '가상시 예시구 샘플로 1', phone: '000-0000-0000' }
+  const issued = SAMPLE_ISSUES.reduce((s, [index, type, items, purpose, submitTo]) =>
+    must(createIssuance(s, { employeeId: s.employees[index].id, type, items, purpose, submitTo }, today, ctx)), must(updateCompany(state, company, ctx)))
+  return must(cancelIssuance(issued, issued.issuances[2].id, ctx))
+}
+
 export const buildSampleState = (today) => {
   const ctx = sampleCtx(today)
   const rand = seeded(20261224)
@@ -170,6 +185,7 @@ export const buildSampleState = (today) => {
     (s) => buildReviews(s, today, rand, ctx),
     (s) => linkCourses(s, ctx),
     (s) => scheduleCourses(s, today, ctx),
+    (s) => buildIssuances(s, today, ctx),
   ]
   return steps.reduce((s, stepFn) => stepFn(s), withDepts)
 }

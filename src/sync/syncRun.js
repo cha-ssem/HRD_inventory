@@ -7,6 +7,8 @@ const BATCH_SIZE = 500
 const MAX_ROUNDS = 200
 const CONFLICT_NOT_SAVED = '저장 공간이 부족해 다른 PC와 겹친 기록을 보관하지 못했습니다. 이 PC 내용은 그대로 두고 맞추기를 멈췄습니다. 설정에 겹친 기록이 있으면 먼저 처리하고, 없으면 관리자에게 알려 주세요.'
 
+const OLD_SCRIPT = 'Apps Script를 「새 버전」으로 배포하면 보냅니다.'
+
 const fresh = (dataVersion, revision) => ({ dataVersion, revision, snapshot: {} })
 
 // 받은 기록을 화면 상태에 넣는다. 새로 받을 것이 없으면 저장·화면을 건드리지 않는다.
@@ -63,8 +65,14 @@ const pushOnce = async (ctx, meta, batch) => {
   return applied.ok ? { ok: true, meta: { ...sent, snapshot: applied.snapshot }, res, conflicts: applied.conflicts } : applied
 }
 
-const pushAll = async (ctx, startMeta) => {
-  const state = { meta: startMeta, pushed: 0, rejected: [], conflicts: [] }
+// Apps Script를 새 버전으로 배포하기 전이면 새로 생긴 표를 모른다. 섞어 보내면 전체가 거절되므로 그 표만 남겨 둔다
+const unknownRecords = (state, snapshot, counts) => (counts
+  ? Object.entries(changedRecords(state, snapshot)).filter(([table]) => !(table in counts))
+    .flatMap(([table, list]) => list.map((r) => ({ table, id: r.id, reason: OLD_SCRIPT })))
+  : [])
+
+const pushAll = async (ctx, startMeta, counts) => {
+  const state = { meta: startMeta, pushed: 0, rejected: unknownRecords(ctx.store.getState(), startMeta.snapshot, counts), conflicts: [] }
   for (let round = 0; round < MAX_ROUNDS; round += 1) {
     const changes = changedRecords(ctx.store.getState(), state.meta.snapshot)
     const rejectedIds = new Set(state.rejected.map((r) => `${r.table}:${r.id}`))
@@ -108,7 +116,7 @@ export const runSync = async ({ client, store, meta, saveMeta, mode = 'auto', on
   saveMeta(start.meta)
   const pulled = await pullAll({ ...ctx, meta: start.meta }, start.adopt)
   if (!pulled.ok) return pulled
-  const pushed = await pushAll(ctx, pulled.meta)
+  const pushed = await pushAll(ctx, pulled.meta, ping.counts)
   if (!pushed.ok) return pushed
   return { ok: true, received: pulled.taken, sent: pushed.pushed, rejected: pushed.rejected, conflicts: [...pulled.conflicts, ...pushed.conflicts], total: ping.total }
 }

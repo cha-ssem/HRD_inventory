@@ -1,5 +1,5 @@
 import { isValidState } from '../domain/backup.js'
-import { STATE_VERSION } from '../domain/defaults.js'
+import { fillNewLists, STATE_VERSION } from '../domain/defaults.js'
 
 export const STORAGE_KEY = 'hr-web:v1'
 export const RESCUE_KEY = `${STORAGE_KEY}:rescue`
@@ -19,7 +19,7 @@ const versionOf = (raw) => safely(() => JSON.parse(raw)?.version, undefined)
 const classify = (raw) => {
   if (raw === null || raw === undefined) return { status: 'empty', raw: null }
   const state = safely(() => JSON.parse(raw), undefined)
-  if (isValidState(state)) return { status: 'ok', state, raw }
+  if (isValidState(state)) return { status: 'ok', state: fillNewLists(state), raw }
   const newer = typeof versionOf(raw) === 'number' && versionOf(raw) > STATE_VERSION
   return { status: 'unreadable', raw, reason: newer ? 'newer' : 'invalid' }
 }

@@ -24,7 +24,7 @@ export const docBlock = (title, ...children) => h('section', { class: 'doc-block
 export const rateText = (rate) => (rate === null ? '-' : `${rate}%`)
 
 // 인쇄 창의 「PDF로 저장」 파일 이름이 문서 이름이 되도록 잠시 제목을 바꾼다
-const printDoc = (name) => {
+export const printDoc = (name) => {
   const title = document.title
   document.title = name
   window.addEventListener('afterprint', () => { document.title = title }, { once: true })

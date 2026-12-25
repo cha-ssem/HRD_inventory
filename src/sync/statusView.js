@@ -41,7 +41,11 @@ const errorView = (status, nowMs) => ({
   actionLabel: '다시 시도',
 })
 
+// 남은 것이 모두 시트가 받지 않은 기록이면 기다려도 보내지지 않는다
+const refused = (status) => (status.pending > 0 && status.pending <= (status.rejected?.length ?? 0) ? status.pending : 0)
+
 const syncedView = (status, nowMs) => {
+  if (refused(status)) return { tone: 'warn', text: `시트가 받지 않은 기록 ${status.pending}건 · 이유를 확인해 주세요`, action: 'settings', actionLabel: '확인하기' }
   if (status.pending > 0) return { tone: 'busy', text: `보낼 기록 ${status.pending}건 · 곧 보냅니다`, action: 'sync', actionLabel: '지금 맞추기' }
   if (!status.lastSyncAt) return { tone: 'muted', text: '시트 연결됨 · 아직 맞추지 않음', action: 'sync', actionLabel: '지금 맞추기' }
   return { tone: 'ok', text: `시트와 맞춤 · ${ago(status.lastSyncAt, nowMs)}`, action: 'sync', actionLabel: '지금 맞추기' }
@@ -56,6 +60,7 @@ export const shortText = (status, nowMs) => {
   if (status.state === 'offline') return `인터넷 끊김${pendingText(status.pending)}`
   if (status.state === 'error') return `맞추지 못함${pendingText(status.pending)}`
   if (status.conflicts?.length) return `겹친 기록 ${status.conflicts.length}건`
+  if (refused(status)) return `받지 않은 기록 ${status.pending}건`
   if (status.pending > 0) return `보낼 기록 ${status.pending}건`
   return status.lastSyncAt ? `시트와 맞춤 · ${ago(status.lastSyncAt, nowMs)}` : '시트 연결됨'
 }

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { buildSampleState } from '../../src/data/sampleData.js'
 import { dashboardStats } from '../../src/domain/dashboard.js'
 import { addDepartment, renameDepartment } from '../../src/domain/organization.js'
+import { createIssuance } from '../../src/domain/issuances.js'
+import { applyRecord } from '../../src/sync/records.js'
 import { runSync } from '../../src/sync/syncRun.js'
 import { createPc, createSheetServer } from '../support/twoPcs.js'
 
@@ -122,5 +124,39 @@ describe('연결한 뒤', () => {
     const before = a.store.getState()
     expect(await runSync({ client: wrong, store: a.store, meta: a.metaBox.meta, saveMeta: a.saveMeta })).toMatchObject({ code: 'UNAUTHORIZED' })
     expect(a.store.getState()).toBe(before)
+  })
+})
+
+describe('증명서 발급 대장', () => {
+  const issueOne = (pc) => pc.store.apply((s, ctx) => createIssuance(s, { employeeId: s.employees[0].id, type: '재직증명서', items: [] }, TODAY, ctx))
+  it('발급 기록과 회사 정보가 다른 PC에도 보인다', async () => {
+    const server = createSheetServer()
+    const [a, b] = [createPc('a'), createPc('b')]
+    a.store.replace(buildSampleState(TODAY))
+    await sync(server, a)
+    await sync(server, b)
+    expect(b.store.getState().issuances).toEqual(a.store.getState().issuances)
+    expect(b.store.getState().settings.company).toEqual(a.store.getState().settings.company)
+  })
+  it('Apps Script가 예전 버전이면 발급 기록만 남기고 나머지는 보낸다. 새로 배포하면 보낸다', async () => {
+    const server = createSheetServer()
+    const a = createPc('a')
+    a.store.replace(buildSampleState(TODAY))
+    const tables = [...server.gs.context.TABLES]
+    server.gs.context.TABLES = tables.filter((t) => t !== 'issuances')
+    issueOne(a)
+    const result = await sync(server, a)
+    expect(result.ok).toBe(true)
+    expect(result.rejected).toHaveLength(4)
+    expect(result.rejected[0]).toMatchObject({ table: 'issuances', reason: expect.stringContaining('새 버전') })
+    expect((await server.client.request('ping')).counts.employees).toBe(30)
+    server.gs.context.TABLES = tables
+    expect(await sync(server, a)).toMatchObject({ ok: true, sent: 4, rejected: [] })
+  })
+  it('회사 정보를 모르는 예전 화면이 설정을 보내도 회사 정보는 남는다', () => {
+    const state = buildSampleState(TODAY)
+    const next = applyRecord(state, 'settings', { id: 'settings', ranks: ['사원'], annualLeaveRule: state.settings.annualLeaveRule, updatedAt: 'z' })
+    expect(next.ranks).toEqual(['사원'])
+    expect(next.settings.company).toEqual(state.settings.company)
   })
 })

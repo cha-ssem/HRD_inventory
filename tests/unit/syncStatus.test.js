@@ -27,6 +27,12 @@ describe('상태 줄', () => {
     expect(barView({ ...base, lastSyncAt: '2026-12-24T05:59:50.000Z' }, NOW).text).toBe('시트와 맞춤 · 방금')
     expect(barView({ ...base, lastSyncAt: null, state: 'idle' }, NOW).text).toBe('시트 연결됨 · 아직 맞추지 않음')
   })
+  it('시트가 받지 않은 기록만 남았으면 곧 보낸다고 하지 않고 이유를 보러 가게 한다', () => {
+    const rejected = [{ table: 'issuances', id: 'x', reason: '이유' }]
+    expect(barView({ ...base, pending: 1, rejected }, NOW)).toMatchObject({ tone: 'warn', text: '시트가 받지 않은 기록 1건 · 이유를 확인해 주세요', action: 'settings' })
+    expect(barView({ ...base, pending: 2, rejected }, NOW).text).toBe('보낼 기록 2건 · 곧 보냅니다')
+    expect(shortText({ ...base, pending: 1, rejected }, NOW)).toBe('받지 않은 기록 1건')
+  })
   it('맞추는 중, 인터넷 끊김, 선택 필요를 구분한다', () => {
     expect(barView({ ...base, state: 'syncing' }, NOW)).toMatchObject({ tone: 'busy', text: '시트와 맞추는 중…', action: null })
     expect(barView({ ...base, state: 'offline', pending: 2 }, NOW)).toMatchObject({ tone: 'warn', text: '인터넷 끊김 · 보낼 기록 2건 (연결되면 보냅니다)' })

@@ -39,6 +39,11 @@
 .syncbar-warn .syncbar-action, .syncbar-error .syncbar-action { background: #fff; color: inherit; border: 1px solid currentColor; }
 .syncbar-short { display: none; }
 
+@media (min-width: 861px) and (max-width: 1099px) {
+  .nav { gap: 8px; }
+  .nav a { padding-inline: 9px; }
+}
+
 @media (max-width: 860px) {
   .topbar { grid-template-columns: minmax(0, 1fr) auto; }
   .brand { padding-left: 14px; font-size: 1rem; }

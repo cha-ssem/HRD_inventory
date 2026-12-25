@@ -1,3 +1,4 @@
+import { fillNewLists } from './defaults.js'
 import { stateProblem } from './stateSchema.js'
 import { fail, ok } from './result.js'
 
@@ -12,7 +13,7 @@ export const parseBackup = (text) => {
     const data = JSON.parse(text)
     const problem = stateProblem(data)
     if (problem === '데이터 형식이 아닙니다.' || problem === '데이터 형식 번호(version)가 다릅니다.') return fail(BAD_FILE)
-    return problem ? fail(`백업 파일을 불러올 수 없습니다. ${problem}`) : ok(data)
+    return problem ? fail(`백업 파일을 불러올 수 없습니다. ${problem}`) : ok(fillNewLists(data))
   } catch {
     return fail(BAD_FILE)
   }

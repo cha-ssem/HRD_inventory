@@ -89,7 +89,8 @@ export const createSyncEngine = ({
       const next = box.again
       box.again = null
       if (next) syncNow(next, { wait: false })
-      else if (getStatus().pending > 0 && getStatus().state === 'ok') schedule()
+      // 시트가 받지 않은 기록만 남았으면 바로 다시 보내지 않는다 (1분마다 맞출 때 다시 시도)
+      else if (getStatus().pending > (getStatus().rejected?.length ?? 0) && getStatus().state === 'ok') schedule()
     })
     return box.running
   }

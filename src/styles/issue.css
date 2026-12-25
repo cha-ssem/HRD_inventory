@@ -1,0 +1,45 @@
+/* 증명서 발급: 왼쪽 입력, 오른쪽 문서. 화면에서는 한눈에 보이게 줄이고 인쇄할 때 A4 한 장에 맞춘다 */
+.issue-layout { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 12px; align-items: start; }
+.compact .issue-layout > .panel { margin: 0; }
+.issue-layout .field { margin-bottom: 8px; }
+.issue-layout .field :is(input, select) { width: 100%; }
+.issue-layout fieldset { margin: 0 0 8px; padding: 0; border: 0; }
+.issue-layout legend { padding: 0; margin-bottom: 4px; color: var(--muted); font-size: 0.86rem; }
+.issue-items { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.issue-extras { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 0 10px; }
+.issue-extras legend { grid-column: 1 / -1; }
+.settings-stack { display: grid; gap: 12px; min-width: 0; }
+.compact .settings-stack > .panel { margin: 0; }
+
+.compact .issue-ledger td { vertical-align: middle; }
+.issue-ledger .row-actions { display: flex; gap: 6px; }
+
+.issue-doc { width: 100%; max-width: 640px; margin: 0 auto; padding: 24px 40px; }
+.issue-number { margin: 0; color: #444; font-size: 0.86rem; }
+.issue-doc h2 { margin: 14px 0 20px; font-size: 1.7rem; letter-spacing: 0.35em; text-indent: 0.35em; text-align: center; }
+.issue-doc .doc-table { font-size: 0.95rem; }
+.issue-doc .doc-table th { width: 120px; text-align: center; }
+.issue-doc .doc-table td { overflow-wrap: anywhere; white-space: normal; }
+.issue-statement { margin: 26px 0 18px; text-align: center; }
+.issue-date { margin: 0 0 20px; text-align: center; }
+.issue-company { display: grid; justify-items: center; gap: 2px; font-size: 0.92rem; text-align: center; }
+.issue-company strong { font-size: 1.2rem; }
+.issue-ceo { margin-top: 6px; font-size: 1.05rem; }
+.issue-seal { margin-left: 18px; color: #777; }
+
+@media (max-width: 1099px) { .issue-layout { grid-template-columns: 300px minmax(0, 1fr); } .issue-doc { padding-inline: 24px; } }
+@media (max-width: 860px) { .issue-layout { grid-template-columns: minmax(0, 1fr); } .issue-doc { padding-inline: 16px; } .issue-doc h2 { font-size: 1.4rem; } }
+
+@media print {
+  .issue-layout { display: block; }
+  .issue-doc { display: flex; flex-direction: column; max-width: none; min-height: 250mm; padding: 6mm 10mm; font-size: 13pt; }
+  .issue-doc h2 { margin: 13mm 0 11mm; font-size: 28pt; }
+  .issue-doc .issue-number, .issue-doc .doc-table, .issue-company { font-size: 12pt; }
+  .issue-doc .doc-table th, .issue-doc .doc-table td { padding: 2.4mm 4mm; }
+  .issue-doc .doc-table th { width: 34mm; }
+  .issue-statement { margin: 13mm 0 10mm; }
+  .issue-date { margin-bottom: auto; }
+  .issue-company { margin-top: 10mm; gap: 1.5mm; }
+  .issue-company strong { font-size: 18pt; }
+  .issue-ceo { margin-top: 4mm; font-size: 15pt; }
+}

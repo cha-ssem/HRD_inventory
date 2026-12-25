@@ -3,7 +3,7 @@
  * 기록 1건 = 시트 1행: 번호(id) · 변경 번호(rev) · 고친 시각(updatedAt) · 요약(사람이 보는 칸) · 내용(data, JSON)
  */
 
-var TABLES = ['employees', 'departments', 'courses', 'enrollments', 'attendance', 'leaves', 'leaveTypes', 'competencies', 'cycles', 'reviews', 'settings']
+var TABLES = ['employees', 'departments', 'courses', 'enrollments', 'attendance', 'leaves', 'leaveTypes', 'competencies', 'cycles', 'reviews', 'issuances', 'settings']
 var COLUMNS = ['id', 'rev', 'updatedAt', 'summary', 'data']
 var MAX_PUSH_RECORDS = 500
 var MAX_PULL_RECORDS = 3000
@@ -39,7 +39,7 @@ function versionOf(record) {
 
 // 시트 사람이 알아볼 수 있게 남기는 요약 (프로그램은 읽지 않는다)
 function summaryOf(record) {
-  var parts = [record.empNo, record.name, record.title, record.date, record.startDate, record.type].filter(function (v) {
+  var parts = [record.empNo, record.name, record.title, record.date, record.startDate, record.type, record.number].filter(function (v) {
     return typeof v === 'string' && v
   })
   return parts.join(' ').slice(0, 100)
