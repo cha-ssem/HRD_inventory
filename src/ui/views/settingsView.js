@@ -10,6 +10,7 @@ import {
 } from '../components.js'
 import { downloadText, h, readFileText, readForm } from '../dom.js'
 import { confirmDialog, runAction, toast } from '../feedback.js'
+import { architecturePanel } from './architectureView.js'
 import { companyPanel } from './companyPanel.js'
 import { leaveTypesPanel } from './leaveTypesPanel.js'
 import { conflictPanel } from './conflictPanel.js'
@@ -98,7 +99,7 @@ export const renderSettings = ({ store, state, params, today, sync, navigate }) 
   const items = tabItems(status?.conflicts.length ?? 0)
   const tab = items.some(([key]) => key === params.tab) ? params.tab : 'data'
   const panels = {
-    data: () => [conflictPanel(sync, state), h('div', { class: 'two-col settings-data' }, syncPanel(sync, store, today), dataPanel(store, today, Boolean(status?.connected)))],
+    data: () => [conflictPanel(sync, state), h('div', { class: 'two-col settings-data' }, syncPanel(sync, store, today), h('div', { class: 'settings-stack' }, dataPanel(store, today, Boolean(status?.connected)), architecturePanel()))],
     org: () => h('div', { class: 'two-col settings-org' }, deptPanel(state, store), h('div', { class: 'settings-stack' }, companyPanel(state, store), rankPanel(state, store))),
     leave: () => h('div', { class: 'two-col settings-leave' }, rulePanel(state, store), leaveTypesPanel(state, store)),
   }

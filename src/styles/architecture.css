@@ -1,0 +1,78 @@
+/* 설정 → 시스템 아키텍처 보기 (부품·현장점검 통합관리의 문서와 같은 모양) */
+html:has(.arch-dialog[open]) { overflow: hidden; }
+.arch-dialog { --a-ink: #10162b; --a-muted: #4f5873; --a-band: #0b1f4b; --a-panel: #f3f5fa; --a-line: #c9d0e0; --a-hot: #e0115f;
+  width: calc(100vw - 34px); max-width: 1400px; height: calc(100dvh - 34px); max-height: none; padding: 0; overflow: hidden; color: var(--a-ink); line-height: 1.6; word-break: keep-all; }
+.arch-dialog[open] { display: flex; flex-direction: column; }
+.arch-dialog :is(h2, h3, h4, p, ol, figure) { margin: 0; }
+.arch-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 14px 22px; }
+.arch-head h2 { font-size: 1.25rem; }
+.arch-close { width: 44px; height: 44px; border: 0; border-radius: 6px; background: none; color: var(--a-ink); font-size: 1.25rem; cursor: pointer; }
+.arch-close:hover { background: var(--a-panel); }
+.arch-body { position: relative; flex: 1; min-height: 0; overflow-y: auto; }
+
+.arch-band { padding: clamp(28px, 4vw, 52px) max(5%, 16px); }
+.arch-band.alt { background: var(--a-panel); }
+.arch-in { max-width: 1240px; margin: 0 auto; }
+.arch-hero { background: var(--a-band); color: #fff; }
+.arch-hero h2 { max-width: 20em; font-size: clamp(1.7rem, 3.6vw, 2.75rem); line-height: 1.2; }
+.arch-dialog .arch-hero p { max-width: 46em; margin-top: 14px; color: #c9d3ee; }
+.arch-band h3 { margin-bottom: 18px; font-size: clamp(1.35rem, 2.4vw, 1.8rem); line-height: 1.25; }
+.arch-dialog .arch-band h3 { margin-bottom: 18px; }
+.arch-note, .arch-dialog figcaption { max-width: 60em; color: var(--a-muted); font-size: 0.9rem; }
+.arch-dialog .arch-note { margin-top: 14px; }
+.arch-dialog figcaption { margin-top: 12px; }
+
+.arch-three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 28px; }
+.arch-three h4 { margin-bottom: 6px; font-size: 1.2rem; }
+.arch-three h4 b { color: var(--a-hot); }
+.arch-three p, .arch-tree p, .arch-steps p { color: var(--a-muted); }
+.arch-counts { margin-top: 30px; }
+.arch-big { color: var(--a-hot); font-size: 2.1rem; font-weight: 700; line-height: 1.1; }
+.arch-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 40px; }
+
+.arch-dialog code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.88em; overflow-wrap: anywhere; }
+.arch-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.arch-table :is(th, td) { padding: 10px 12px; border-bottom: 1px solid var(--a-line); background: none; text-align: left; vertical-align: top; }
+.arch-table th { color: var(--a-muted); font-size: 0.875rem; font-weight: 600; }
+.arch-table td:first-child { min-width: 9em; }
+
+.arch-steps { padding: 0; list-style: none; counter-reset: step; }
+.arch-steps li { display: grid; grid-template-columns: 28px 1fr; gap: 20px; padding: 10px 0; border-bottom: 1px solid var(--a-line); counter-increment: step; }
+.arch-steps li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--a-band); color: #fff; font-size: 0.875rem; font-weight: 600; }
+.arch-steps li.hot::before { background: var(--a-hot); }
+.arch-steps p { font-size: 0.95rem; }
+.arch-tree { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 0 32px; }
+.arch-tree > div { padding: 10px 0; border-bottom: 1px solid var(--a-line); }
+.arch-tree code { font-weight: 600; }
+.arch-tree p { font-size: 0.95rem; }
+
+/* 구성도 */
+.arch-scroll { overflow-x: auto; }
+.arch-map { display: block; width: 100%; min-width: 960px; height: auto; font-size: 13px; }
+.arch-map text { fill: var(--a-ink); }
+.arch-map .strong { font-size: 13.5px; font-weight: 700; }
+.arch-map .sub { fill: var(--a-muted); font-size: 12px; }
+.arch-map .middle { text-anchor: middle; }
+.arch-map .strong.hot { fill: var(--a-hot); }
+.map-node rect { fill: #fff; stroke: var(--a-line); }
+.map-node.hot rect { stroke: var(--a-hot); stroke-width: 2; }
+.map-node.dashed rect { stroke-dasharray: 5 4; }
+.map-frame rect { fill: none; stroke: var(--a-band); stroke-width: 2; }
+.map-frame path { fill: var(--a-band); }
+.arch-map .map-frame text { fill: #fff; }
+.map-list rect { fill: #fff; }
+.map-line { fill: none; stroke: var(--a-ink); }
+.map-line.hot { stroke: var(--a-hot); stroke-width: 2.5; }
+.map-line.dashed { stroke-dasharray: 4 3; }
+.map-divider { stroke: var(--a-line); stroke-dasharray: 4 4; }
+.map-tip { fill: var(--a-ink); }
+.map-tip.hot { fill: var(--a-hot); }
+
+@media (max-width: 600px) {
+  .arch-dialog { width: calc(100vw - 12px); height: calc(100dvh - 12px); }
+  .arch-head { padding: 6px 6px 6px 16px; }
+  .arch-table thead { display: none; }
+  .arch-table tr { display: grid; padding: 10px 0; border-bottom: 1px solid var(--a-line); }
+  .arch-table td { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 10px; padding: 3px 0; border: 0; }
+  .arch-table td::before { content: attr(data-label); color: var(--a-muted); font-size: 0.85rem; }
+}
