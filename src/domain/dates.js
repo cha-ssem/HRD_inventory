@@ -65,3 +65,8 @@ export const monthOf = (iso) => iso.slice(0, 7)
 // 이번 달부터 지난 달 순으로 count개
 export const recentMonths = (today, count) => Array.from({ length: count - 1 }).reduce(
   (list) => [...list, monthOf(addDays(`${list.at(-1)}-01`, -1))], [monthOf(today)])
+
+export const daysBetween = (start, end) => Math.round((Date.parse(end) - Date.parse(start)) / 86_400_000)
+
+// 그 주의 월요일 (한 주는 월요일부터 일요일까지)
+export const mondayOf = (iso) => addDays(iso, -((new Date(`${iso}T00:00:00`).getDay() + 6) % 7))

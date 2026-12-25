@@ -172,3 +172,23 @@ td > .inline-form { margin: 0; align-items: center; }
 .mask-tools { margin: 10px 0; }
 .field-warning { margin: 0; color: var(--warn); }
 .field-warning:empty { display: none; }
+
+/* 대시보드 질문 3개 (Step 5) */
+.todo h3 { margin: 0 0 6px; }
+.todo ul { margin: 0; padding-left: 18px; }
+.todo li { margin: 4px 0; }
+.todo .urgent::marker { color: var(--warn); }
+.todo .urgent span { color: var(--warn); font-weight: 600; }
+.todo-date { display: inline-block; min-width: 92px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.week-chart { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; max-width: 760px; }
+.week-bar { display: flex; flex-direction: column; padding: 6px 0; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.week-bar:hover { background: var(--bg); }
+.week-bar[aria-pressed=true] { background: var(--blue-soft); }
+.week-plot { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 126px; border-bottom: 1px solid var(--line); }
+.week-count { font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.week-fill { width: min(24px, 60%); border-radius: 4px 4px 0 0; background: #9fb6ec; }
+.week-bar.peak .week-fill { background: var(--blue); }
+.week-bar.peak .week-count { font-weight: 700; }
+.week-label { padding-top: 4px; color: var(--muted); font-size: 0.8rem; text-align: center; white-space: nowrap; }
+.week-people h3 { margin: 14px 0 6px; }
+.trend-alert { color: var(--warn); font-weight: 700; }

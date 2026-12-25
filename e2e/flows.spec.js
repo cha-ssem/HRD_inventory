@@ -7,7 +7,7 @@ test('처음 열면 시작 안내가 보이고, 샘플을 불러오면 대시보
   await loadSample(page)
   await page.getByRole('link', { name: '대시보드' }).click()
   await expect(stat(page, '재직 인원')).toHaveText('28명')
-  await expect(page.getByRole('heading', { name: /부서별 인원/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '이번 주에 챙겨야 할 일은?' })).toBeVisible()
 })
 
 test('직원을 등록하면 목록에 나오고, 사번이 겹치면 안내한다', async ({ page }) => {

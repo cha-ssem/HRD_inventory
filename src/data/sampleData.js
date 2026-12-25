@@ -1,6 +1,6 @@
 import { recordAttendance } from '../domain/attendance.js'
 import { addCourse } from '../domain/courses.js'
-import { addDays, addYears, weekdaysBetween, yearOf } from '../domain/dates.js'
+import { addDays, addYears, mondayOf, weekdaysBetween, yearOf } from '../domain/dates.js'
 import { createEmptyState } from '../domain/defaults.js'
 import { addEmployee, retireEmployee, updateEmployee } from '../domain/employees.js'
 import { recordEnrollments } from '../domain/enrollments.js'
@@ -8,7 +8,7 @@ import { recordLeave } from '../domain/leave.js'
 import { addDepartment } from '../domain/organization.js'
 import { addCompetency, addCycle, closeCycle, competenciesFor, saveScore } from '../domain/reviews.js'
 import {
-  ATTENDANCE_SAMPLE_TYPES, FAMILY_NAMES, GIVEN_NAMES, SAMPLE_COMPETENCIES, SAMPLE_COURSES, SAMPLE_DEPARTMENTS,
+  ATTENDANCE_SAMPLE_TYPES, FAMILY_NAMES, GIVEN_NAMES, SAMPLE_COMPETENCIES, SAMPLE_COURSES, SAMPLE_DEPARTMENTS, SAMPLE_UPCOMING_LEAVES,
 } from './sampleCatalog.js'
 
 // 항상 같은 샘플이 나오도록 씨앗값을 고정한 난수
@@ -104,7 +104,12 @@ const buildLeaves = (state, today, rand, ctx) => {
     const result = recordLeave(s, { employeeId: emp.id, leaveTypeId: 'annual', startDate: today, endDate: today, note: '' }, ctx)
     return result.ok ? result.state : s
   }
-  return weekdaysBetween(today, today) ? [active[2], active[9]].reduce(todayLeave, past) : past
+  const now = weekdaysBetween(today, today) ? [active[2], active[9]].reduce(todayLeave, past) : past
+  return SAMPLE_UPCOMING_LEAVES.reduce((s, [weeks, weekday, days, index]) => {
+    const startDate = addDays(mondayOf(today), weeks * 7 + weekday)
+    const result = recordLeave(s, { employeeId: active[index].id, leaveTypeId: 'annual', startDate, endDate: addDays(startDate, days - 1), note: '' }, ctx)
+    return result.ok ? result.state : s
+  }, now)
 }
 
 const scoreAll = (state, cycleId, people, rand, ctx) => people.reduce((s, emp) =>

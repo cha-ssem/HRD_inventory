@@ -1,6 +1,7 @@
-import { dashboardStats, departmentTable } from '../../domain/dashboard.js'
-import { pageHeader, section, statCard, table } from '../components.js'
-import { formatNumber, h } from '../dom.js'
+import { dashboardStats } from '../../domain/dashboard.js'
+import { pageHeader, section, statCard } from '../components.js'
+import { h } from '../dom.js'
+import { leaveSection, todoSection, trendSection } from './dashboardQuestions.js'
 
 const emptyGuide = () =>
   section('처음 시작하기',
@@ -13,7 +14,6 @@ const emptyGuide = () =>
 export const renderDashboard = ({ state, today }) => {
   if (state.employees.length === 0) return h('div', {}, pageHeader('대시보드', `${today} 기준`), emptyGuide())
   const stats = dashboardStats(state, today)
-  const rows = departmentTable(state, stats.year)
   return h('div', {},
     pageHeader('대시보드', `${today} 기준`),
     h('div', { class: 'stats' },
@@ -21,11 +21,7 @@ export const renderDashboard = ({ state, today }) => {
       statCard('이번 달 입사 · 퇴사', `${stats.hiredThisMonth} · ${stats.leftThisMonth}명`, '#/employees'),
       statCard('오늘 휴가', `${stats.onLeaveToday}명`, '#/attendance?tab=leave'),
       statCard(`${stats.year}년 의무교육 미이수`, `${stats.mandatoryIncomplete}명`, '#/training?tab=mandatory', stats.mandatoryIncomplete ? 'warn' : '')),
-    section(`부서별 인원과 ${stats.year}년 교육 시간`,
-      table([
-        { label: '부서', render: (r) => h('a', { href: `#/departments?id=${r.dept.id}` }, r.dept.name) },
-        { label: '재직 인원', class: 'num', render: (r) => `${r.headcount}명` },
-        { label: '교육 시간 (이수)', class: 'num', render: (r) => `${formatNumber(r.hours)}시간` },
-        { label: '1인당', class: 'num', render: (r) => `${formatNumber(r.perPerson)}시간` },
-      ], rows, '사용 중인 부서가 없습니다.')))
+    todoSection(state, today),
+    leaveSection(state, today),
+    trendSection(state, today))
 }
