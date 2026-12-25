@@ -3,6 +3,7 @@ import './styles/header.css'
 import './styles/dashboard.css'
 import './styles/print.css'
 import './styles/issue.css'
+import './styles/survey.css'
 import faviconUrl from './assets/barcode-logo-black.png'
 import { STORAGE_KEY, createStorage, getBrowserStorageBackend } from './data/storage.js'
 import { browserCtx, createStore } from './data/store.js'
@@ -24,12 +25,13 @@ import { renderIssue } from './ui/views/issueView.js'
 import { renderReports } from './ui/views/reportsView.js'
 import { renderReviews } from './ui/views/reviewsView.js'
 import { renderSettings } from './ui/views/settingsView.js'
+import { renderSurvey } from './ui/views/surveyView.js'
 import { renderTraining } from './ui/views/trainingView.js'
 
 // 묶음마다 색을 달리하고, 휴대폰에서는 묶음마다 한 줄로 보인다. 설정은 오른쪽 위 톱니바퀴(index.html)
 const MENU_GROUPS = [
   { name: '인사', items: [['/', '대시보드'], ['/employees', '직원 관리'], ['/departments', '부서 현황'], ['/attendance', '근태·휴가'], ['/issue', '증명서']] },
-  { name: '교육·평가', items: [['/courses', '교육과정'], ['/training', '교육 이력'], ['/reviews', '역량 평가'], ['/reports', '보고서']] },
+  { name: '교육·평가', items: [['/courses', '교육과정'], ['/training', '교육 이력'], ['/survey', '설문'], ['/reviews', '역량 평가'], ['/reports', '보고서']] },
 ]
 
 const ROUTES = {
@@ -41,6 +43,7 @@ const ROUTES = {
   '/training': renderTraining,
   '/attendance': renderAttendance,
   '/issue': renderIssue,
+  '/survey': renderSurvey,
   '/reviews': renderReviews,
   '/reports': renderReports,
   '/settings': renderSettings,

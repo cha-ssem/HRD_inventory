@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test'
 import { loadSample } from './helpers.js'
 
-const PATHS = ['/', '/employees', '/attendance?tab=attendance', '/attendance?tab=leave', '/attendance?tab=monthly', '/issue', '/issue?tab=ledger', '/courses', '/training', '/training?tab=mandatory', '/training?tab=certificate', '/reviews', '/reviews?tab=needs', '/reviews?tab=setup', '/settings', '/settings?tab=org', '/settings?tab=leave']
+const PATHS = ['/', '/employees', '/attendance?tab=attendance', '/attendance?tab=leave', '/attendance?tab=monthly', '/issue', '/issue?tab=ledger', '/courses', '/training', '/training?tab=mandatory', '/training?tab=certificate', '/survey', '/reviews', '/reviews?tab=needs', '/reviews?tab=setup', '/settings', '/settings?tab=org', '/settings?tab=leave']
 
 // 직원마다 한 줄인 목록은 한 단으로 보여 주므로 아래로 내려서 본다
 const SCROLLS = ['/employees', '/attendance?tab=monthly', '/reviews']

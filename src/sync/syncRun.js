@@ -1,7 +1,7 @@
 // 시트와 한 번 맞추기: 확인(ping) → 처음 연결 처리 → 받기(pull) → 보내기(push)
 // meta: { dataVersion, revision, snapshot } — 이 PC가 마지막으로 맞춘 시트 상태. saveMeta로 단계마다 저장한다.
 import { fail, ok } from '../domain/result.js'
-import { changedRecords, countRecords, isLocalEmpty, markSent, mergeRemote, takeBatch } from './records.js'
+import { changedRecords, countRecords, isLocalEmpty, LIST_TABLES, markSent, mergeRemote, takeBatch } from './records.js'
 
 const BATCH_SIZE = 500
 const MAX_ROUNDS = 200
@@ -9,7 +9,13 @@ const CONFLICT_NOT_SAVED = '저장 공간이 부족해 다른 PC와 겹친 기�
 
 const OLD_SCRIPT = 'Apps Script를 「새 버전」으로 배포하면 보냅니다.'
 
-const fresh = (dataVersion, revision) => ({ dataVersion, revision, snapshot: {} })
+// 이 프로그램이 아는 표. 표가 늘기 전의 화면은 새 표의 기록을 건너뛰고 받은 위치만 올렸을 수 있다
+const KNOWN_TABLES = LIST_TABLES.join(',')
+
+const fresh = (dataVersion, revision) => ({ dataVersion, revision, snapshot: {}, tables: KNOWN_TABLES })
+
+// 표가 늘었으면 처음부터 한 번 다시 받는다. 이미 맞춘 기록은 snapshot으로 알아보므로 바뀌지 않는다
+const withKnownTables = (meta) => (meta.tables === KNOWN_TABLES ? meta : { ...meta, revision: 0, tables: KNOWN_TABLES })
 
 // 받은 기록을 화면 상태에 넣는다. 새로 받을 것이 없으면 저장·화면을 건드리지 않는다.
 // 받을 것이 있으면 store.apply 안에서 다시 합쳐서, 그 사이 사용자가 입력한 내용을 덮지 않는다.
@@ -111,7 +117,7 @@ export const runSync = async ({ client, store, meta, saveMeta, mode = 'auto', on
   const ctx = { client, store, saveMeta, mode, onConflicts }
   const ping = await client.request('ping')
   if (!ping.ok) return ping
-  const start = meta?.dataVersion === ping.dataVersion ? { ok: true, meta, adopt: false } : await firstConnect(ctx, ping)
+  const start = meta?.dataVersion === ping.dataVersion ? { ok: true, meta: withKnownTables(meta), adopt: false } : await firstConnect(ctx, ping)
   if (!start.ok) return start
   saveMeta(start.meta)
   const pulled = await pullAll({ ...ctx, meta: start.meta }, start.adopt)

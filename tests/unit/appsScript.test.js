@@ -31,7 +31,7 @@ describe('접속 키와 요청 형식', () => {
     const first = gs.props.APP_TOKEN
     gs.context.setup()
     expect(gs.props.APP_TOKEN).toBe(first)
-    expect(Object.keys(gs.sheets)).toHaveLength(12)
+    expect(Object.keys(gs.sheets)).toHaveLength(13)
     expect(gs.sheets.employees.cells[0]).toEqual(['id', 'rev', 'updatedAt', 'summary', 'data'])
     gs.context.rotateToken()
     expect(gs.props.APP_TOKEN).not.toBe(first)

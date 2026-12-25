@@ -28,8 +28,9 @@ export const createEmptyState = () => ({
   cycles: [],
   reviews: [],
   issuances: [],
+  surveys: [],
   settings: { annualLeaveRule: { ...DEFAULT_ANNUAL_RULE } },
 })
 
 // 나중에 생긴 목록이 없는 예전 저장 데이터·백업을 채운다
-export const fillNewLists = (state) => (state.issuances ? state : { ...state, issuances: [] })
+export const fillNewLists = (state) => (state.issuances && state.surveys ? state : { ...state, issuances: state.issuances ?? [], surveys: state.surveys ?? [] })

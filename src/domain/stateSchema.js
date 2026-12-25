@@ -2,6 +2,7 @@
 import { isValidDate } from './dates.js'
 import { STATE_VERSION } from './defaults.js'
 import { isLogo } from './logo.js'
+import { isFormUrl } from './surveys.js'
 
 const text = (v) => typeof v === 'string' && v.length > 0
 const anyText = (v) => typeof v === 'string'
@@ -20,7 +21,7 @@ const issuer = (v) => v === undefined || texts(['dept', 'name'])(v)
 const issued = (v) => Boolean(v) && text(v.name) && date(v.hireDate) && dateIfAny(v.leaveDate) && company(v.company) && issuer(v.issuer)
 
 // 나중에 생겨서 예전 데이터에는 없을 수 있는 목록
-const NEW_LISTS = ['issuances']
+const NEW_LISTS = ['issuances', 'surveys']
 
 // [목록 키, 이름, [필드, 이름, 검사]...]
 const LISTS = [
@@ -35,9 +36,10 @@ const LISTS = [
   ['cycles', '평가 회차', [['id', '번호', text], ['name', '이름', text], ['status', '상태', text]]],
   ['reviews', '평가 점수', [['id', '번호', text], ['cycleId', '회차', text], ['employeeId', '직원', text], ['competencyId', '역량', text], ['score', '점수', num]]],
   ['issuances', '증명서', [['id', '번호', text], ['number', '발급 번호', text], ['type', '종류', text], ['employeeId', '직원', text], ['issuedOn', '발급일', date], ['content', '내용', issued]]],
+  ['surveys', '설문', [['id', '번호', text], ['title', '제목', text], ['courseId', '과정', text], ['dueDate', '마감일', date], ['questions', '문항', list], ['formId', '폼 번호', text], ['url', '응답 주소', isFormUrl], ['editUrl', '폼 주소', isFormUrl]]],
 ]
 
-const PARTICLE = { 번호: '가', 시간: '이', 일수: '가', 점수: '가', 척도: '가', 이름: '이', 상태: '가', 회차: '가', 역량: '이', 과정: '이', 직원: '이', 구분: '이', 종류: '가', 단위: '가', 부서: '가', 직급: '이', 사번: '이', 과정명: '이', 교육일: '이', 날짜: '가', 입사일: '이', 시작일: '이', 종료일: '이', '사용 여부': '가', '발급 번호': '가', '대상 부서': '가', '대상 직무': '가' }
+const PARTICLE = { 번호: '가', 시간: '이', 일수: '가', 점수: '가', 척도: '가', 이름: '이', 상태: '가', 회차: '가', 역량: '이', 과정: '이', 직원: '이', 구분: '이', 종류: '가', 단위: '가', 부서: '가', 직급: '이', 사번: '이', 과정명: '이', 교육일: '이', 날짜: '가', 입사일: '이', 시작일: '이', 종료일: '이', '사용 여부': '가', '발급 번호': '가', '폼 번호': '가', '응답 주소': '가', '폼 주소': '가', '대상 부서': '가', '대상 직무': '가' }
 
 const itemProblem = (item, fields) => {
   if (!item || typeof item !== 'object') return '항목 형식이 아닙니다.'

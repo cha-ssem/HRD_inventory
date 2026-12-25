@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
+import { createFormApp } from './fakeForms.js'
 
 // 시트 한 장: 2차원 배열. 1행은 머리글. getRange(row, col, rows, cols)는 1부터 센다.
 const createSheet = () => {
@@ -45,7 +46,8 @@ const createSheet = () => {
 
 // HR-WEB Apps Script 파일을 가짜 Google 서비스 위에서 실행한다
 // fetch: AI 호출을 대신하는 함수 (url, options) => ({ status, body }). now: 하루 한도 검사용 시각
-export const loadAppsScript = ({ properties = {}, tryLock = () => true, fetch = () => { throw new Error('외부 연결 없음') }, clock = { day: '2026-12-25' } } = {}) => {
+export const loadAppsScript = ({ properties = {}, tryLock = () => true, fetch = () => { throw new Error('외부 연결 없음') }, clock = { day: '2026-12-25' }, formError = '' } = {}) => {
+  const { forms, FormApp } = createFormApp(formError)
   const sheets = {}
   const props = { ...properties }
   const logs = []
@@ -54,6 +56,8 @@ export const loadAppsScript = ({ properties = {}, tryLock = () => true, fetch = 
   const context = vm.createContext({
     console: { log: (...args) => logs.push(args.join(' ')), error: (...args) => logs.push(args.join(' ')) },
     JSON,
+    FormApp,
+    ScriptApp: { AuthMode: { FULL: 'FULL' }, requireScopes: () => {} },
     PropertiesService: {
       getScriptProperties: () => ({
         getProperty: (key) => props[key] ?? null,
@@ -100,9 +104,9 @@ export const loadAppsScript = ({ properties = {}, tryLock = () => true, fetch = 
     },
   })
   const dir = resolve(dirname(fileURLToPath(import.meta.url)), '../../apps-script')
-  for (const file of ['SyncLogic.gs', 'Code.gs', 'Sheet.gs', 'Certificate.gs']) {
+  for (const file of ['SyncLogic.gs', 'Code.gs', 'Sheet.gs', 'Certificate.gs', 'Survey.gs']) {
     vm.runInContext(readFileSync(resolve(dir, file), 'utf-8'), context)
   }
   const post = (body) => JSON.parse(context.doPost({ postData: { contents: JSON.stringify(body) } }).text)
-  return { context, sheets, props, logs, post, cache, clock }
+  return { context, forms, sheets, props, logs, post, cache, clock }
 }

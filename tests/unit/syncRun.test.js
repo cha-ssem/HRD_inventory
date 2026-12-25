@@ -160,3 +160,21 @@ describe('증명서 발급 대장', () => {
     expect(next.settings.company).toEqual(state.settings.company)
   })
 })
+
+describe('표가 늘어난 뒤', () => {
+  it('새 표를 모르던 화면이 건너뛴 기록을, 새로고침한 뒤 받는다', async () => {
+    const server = createSheetServer()
+    const [a, b] = [createPc('a'), createPc('b')]
+    a.store.replace(buildSampleState(TODAY))
+    await sync(server, a)
+    await sync(server, b)
+    a.store.apply((s, ctx) => createIssuance(s, { employeeId: s.employees[0].id, type: '재직증명서', items: [] }, TODAY, ctx))
+    await sync(server, a)
+    // b는 예전 화면이라 기록을 건너뛰고 받은 위치만 올렸다
+    b.metaBox.meta = { ...b.metaBox.meta, revision: (await server.client.request('ping')).revision, tables: undefined }
+    b.store.apply((s, ctx) => addDepartment(s, '보내기 전 입력', ctx))
+    expect(await sync(server, b)).toMatchObject({ ok: true, received: 1, sent: 1, conflicts: [] })
+    expect(b.store.getState().issuances).toEqual(a.store.getState().issuances)
+    expect(await sync(server, b)).toMatchObject({ ok: true, received: 0, sent: 0 })
+  })
+})

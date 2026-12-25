@@ -3,7 +3,7 @@
  * 기록 1건 = 시트 1행: 번호(id) · 변경 번호(rev) · 고친 시각(updatedAt) · 요약(사람이 보는 칸) · 내용(data, JSON)
  */
 
-var TABLES = ['employees', 'departments', 'courses', 'enrollments', 'attendance', 'leaves', 'leaveTypes', 'competencies', 'cycles', 'reviews', 'issuances', 'settings']
+var TABLES = ['employees', 'departments', 'courses', 'enrollments', 'attendance', 'leaves', 'leaveTypes', 'competencies', 'cycles', 'reviews', 'issuances', 'surveys', 'settings']
 var COLUMNS = ['id', 'rev', 'updatedAt', 'summary', 'data']
 var MAX_PUSH_RECORDS = 500
 var MAX_PULL_RECORDS = 3000

@@ -11,8 +11,8 @@ import { runSync } from './syncRun.js'
 export { SYNC_CONFLICTS_KEY, SYNC_KEY, SYNC_STATUS_KEY }
 const DEBOUNCE_MS = 3000
 const INTERVAL_MS = 60_000
-// 수료증 읽기는 AI 응답을 기다리므로 보통 요청(30초)보다 오래 기다린다
-const CERTIFICATE_TIMEOUT_MS = 90_000
+// 수료증 읽기와 구글 폼 만들기는 오래 걸리므로 보통 요청(30초)보다 오래 기다린다
+const SLOW_TIMEOUT_MS = 90_000
 const OFFLINE_MESSAGE = '인터넷이 끊겨 있습니다. 연결되면 보냅니다.'
 
 const okMessage = (result) =>
@@ -169,16 +169,24 @@ export const createSyncEngine = ({
     return { ok: true }
   }
 
-  // 수료증 사진 읽기 (Step 2-4). 기록 맞추기와 따로 보내고, 결과는 저장하지 않고 돌려주기만 한다
-  const readCertificate = async ({ requestId, image }) => {
+  // 기록 맞추기와 따로 서버에 묻는다
+  const ask = async (what, action, payload) => {
     const config = db.saved()?.config
-    if (!config) return { ok: false, code: 'NOT_CONNECTED', error: '수료증 읽기는 구글 시트를 연결해야 쓸 수 있습니다. 설정에서 연결해 주세요.' }
+    if (!config) return { ok: false, code: 'NOT_CONNECTED', error: `${what} 구글 시트를 연결해야 쓸 수 있습니다. 설정에서 연결해 주세요.` }
     if (!isOnline()) return { ok: false, code: 'OFFLINE', error: '인터넷이 끊겨 있습니다. 연결한 뒤 다시 시도해 주세요.' }
-    return createClient(config, { timeoutMs: CERTIFICATE_TIMEOUT_MS }).request('readCertificate', { requestId, image })
+    return createClient(config, { timeoutMs: SLOW_TIMEOUT_MS }).request(action, payload)
   }
+
+  // 수료증 사진 읽기 (Step 2-4). 기록 맞추기와 따로 보내고, 결과는 저장하지 않고 돌려주기만 한다
+  const readCertificate = ({ requestId, image }) => ask('수료증 읽기는', 'readCertificate', { requestId, image })
+
+  // 교육 설문. 응답은 저장하지 않고 돌려주기만 한다
+  const createSurvey = (survey) => ask('설문은', 'createSurvey', survey)
+  const surveyResult = (formId) => ask('설문은', 'surveyResult', { formId })
+  const setSurveyOpen = (formId, open) => ask('설문은', 'setSurveyOpen', { formId, open })
 
   // 다른 탭이 상태를 바꿨을 때(브라우저 storage 이벤트) 부른다
   const refresh = () => notify()
 
-  return { connect, disconnect, syncNow, start, subscribe, getStatus, refresh, resolveConflict, readCertificate }
+  return { connect, disconnect, syncNow, start, subscribe, getStatus, refresh, resolveConflict, readCertificate, createSurvey, surveyResult, setSurveyOpen }
 }

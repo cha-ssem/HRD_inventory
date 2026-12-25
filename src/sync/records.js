@@ -4,7 +4,7 @@ import { createEmptyState } from '../domain/defaults.js'
 import { stateProblem } from '../domain/stateSchema.js'
 import { sameContent } from './conflicts.js'
 
-export const LIST_TABLES = ['employees', 'departments', 'courses', 'enrollments', 'attendance', 'leaves', 'leaveTypes', 'competencies', 'cycles', 'reviews', 'issuances']
+export const LIST_TABLES = ['employees', 'departments', 'courses', 'enrollments', 'attendance', 'leaves', 'leaveTypes', 'competencies', 'cycles', 'reviews', 'issuances', 'surveys']
 export const SETTINGS_TABLE = 'settings'
 export const SETTINGS_ID = 'settings'
 const DATA_TABLES = LIST_TABLES.filter((t) => t !== 'leaveTypes')

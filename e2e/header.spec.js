@@ -16,7 +16,7 @@ const linkRows = (page, selector) => page.locator(selector).evaluateAll((links) 
 test('메뉴 순서와 묶음, 지금 화면 표시', async ({ page }) => {
   await page.goto('/#/departments')
   await expect(page.locator('.nav-group').nth(0).getByRole('link')).toHaveText(['대시보드', '직원 관리', '부서 현황', '근태·휴가', '증명서'])
-  await expect(page.locator('.nav-group').nth(1).getByRole('link')).toHaveText(['교육과정', '교육 이력', '역량 평가', '보고서'])
+  await expect(page.locator('.nav-group').nth(1).getByRole('link')).toHaveText(['교육과정', '교육 이력', '설문', '역량 평가', '보고서'])
   await expect(page.locator('.topbar [aria-current=page]')).toHaveText('부서 현황')
   await page.locator('.topbar').getByRole('link', { name: '설정', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('설정')
